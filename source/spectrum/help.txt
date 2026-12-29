@@ -1,0 +1,23 @@
+Options :
+  -load <file>     a tape (.tap .tzx .csw .wav), a snapshot (.sna .z80 .szx) or a disk (.dsk) from the PC, or a
+                   .zip with one in it, and start it
+  -tape <path>     a tape on the storage
+  -0 -1 <path>     a disk on the storage, in drive A or B of a +3
+  -model <name>    16k, 48k, 128k, plus2, plus2a or plus3
+  -issue <n>       2 or 3 : the 48K's circuit board
+  -joystick <name> none, kempston, "sinclair 1", "sinclair 2" or cursor
+  -stereo <name>   the AY's : mono, abc or acb
+  -real            tapes and disks take as long as they did
+  -turbo           the Z80 as fast as it will go
+  -speed <n>       run at n times the speed, 1-16 ; 0 is flat out
+  -frames <n>      run for n frames, then close
+  -screenshot <f>  save the display (a PPM file) when it closes
+  -dump <f>        save the 128K of RAM when it closes
+  -text <f>        save the characters on the screen when it closes
+  -samples <f>     save the sound : 16 bit samples, two channels, 48000Hz
+  -type <text>     press these keys once it is ready : \n is ENTER, \u \d \l \r the arrows, \b BREAK, \p waits a
+                   second. On a 16K or 48K, p is PRINT, j is LOAD and so on
+  -typeat <n>      type it at this frame, not when it seems ready
+  -debug           start in the debugger
+
+Print Screen is the menu, and Scroll Lock the debugger. Ctrl-Escape restarts it. Ctrl-F12 is turbo.
