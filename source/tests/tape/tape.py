@@ -82,6 +82,7 @@ def Starts(program):                                                            
              Block(0,b"\3" + b"program   " + struct.pack("<HHH",len(program),40000,32768)),Block(255,program) ]
 OWN = Starts(Assemble("loader.asm"))
 WAVES = Starts(Assemble("waves.asm"))
+PHASE = Starts(Assemble("phase.asm"))
 SECRET = bytes((i * 7 + (i >> 4)) & 255 for i in range(1024))
 CHECK = 0
 for value in SECRET: CHECK ^= value
@@ -143,16 +144,33 @@ TAPES = {
     "a .wav, 16 bit stereo" : ("t.wav",Wav(16,2))
 }
 
+#
+#       A program can tell where in a frame it is when a block has ended, so "Fast" has to be where "Real" is. A count is 25 T-states.
+#
+IN_STEP = "interrupts come at the same place after a block, however it is loaded"
+TAPES[IN_STEP] = ("t.tzx",Tzx(*[ Usual(b) for b in PHASE ],*[ Usual(Block(255,bytes([ n ] * 700)),300) for n in (0,85,255) ]))
+FRAME,NEAR = 69888 // 25,40
+
+def Counts(memory): return struct.unpack("<3H",memory[ADDRESS + 2:ADDRESS + 8])
+def InStep(memory,other): return all(min((a - b) % FRAME,(b - a) % FRAME) <= NEAR for a,b in zip(Counts(memory),Counts(other)))
+
 def Try(item):
     what,(name,data) = item
     with tempfile.TemporaryDirectory() as d:
         with open(d + "/" + name,"wb") as f: f.write(data)
-        command = [ PROGRAM_FILE,"-storage",d,"-headless","-speed","0","-model",MODEL,"-load",d + "/" + name,"-frames","3000","-dump",d + "/m" ] + REAL
-        subprocess.run(command,env = dict(os.environ,SDL_VIDEODRIVER = "dummy",SDL_AUDIODRIVER = "dummy"),capture_output = True,timeout = 100)
-        try:
-            with open(d + "/m","rb") as f: memory = f.read()
-        except FileNotFoundError: memory = b""
-    return what,memory[ADDRESS:ADDRESS + 2] == bytes([ 123,45 ])
+        def Run(options):
+            command = [ PROGRAM_FILE,"-storage",d,"-headless","-speed","0","-model",MODEL,"-load",d + "/" + name,"-frames","3000","-dump",d + "/m" ] + options
+            subprocess.run(command,env = dict(os.environ,SDL_VIDEODRIVER = "dummy",SDL_AUDIODRIVER = "dummy"),capture_output = True,timeout = 100)
+            try:
+                with open(d + "/m","rb") as f: memory = f.read()
+                os.remove(d + "/m")
+            except FileNotFoundError: memory = b""
+            return memory if memory[ADDRESS:ADDRESS + 2] == bytes([ 123,45 ]) else None
+        memory = Run(REAL)
+        if memory is None or what != IN_STEP: return what,memory is not None
+        other = Run([ "-real" ])
+        if "-v" in sys.argv and other: print(Counts(memory),Counts(other))
+        return what,other is not None and InStep(memory,other)
 
 MODEL = ([ a for a in sys.argv[1:] if a[0] != "-" ] + [ "48k" ])[0]
 REAL = [ "-real" ] if "-real" in sys.argv else []

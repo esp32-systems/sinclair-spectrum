@@ -4,7 +4,9 @@ On 29th December 2026, on the PC but for what is under "The board". Pictures wer
 
 ## The board
 
-All six models ran at 50 frames a second. Athena, Parabola, Arkanoid, Astroclone and Misifu Remeow got to their menus. Robocop 2's disk loaded in 7 seconds, and the tape of Turrican II in 13. The Addams Family and Dark Star were still loading after a minute or so, and weren't waited for. **No game has been played on it yet.**
+All six models ran at 50 frames a second. Athena, Parabola, Arkanoid, Astroclone and Misifu Remeow got to their menus. Robocop 2's disk loaded in 7 seconds, and the tape of Turrican II in 13. The Addams Family and Dark Star were still loading after a minute or so, and weren't waited for.
+
+Phantis, from the tape that used to reset, loaded with "Fast" on the 48K. "Phantis seems fine" : the owner's own check, on 29th December 2026.
 
 ## The models
 
@@ -37,6 +39,7 @@ A picture with stripes in the border, and with attributes changed on every line,
 ## Tapes and snapshots
 
 - `.tap`, `.csw` (both versions, and packed), `.wav` (8 bit, and 16 bit stereo), and `.tzx` blocks `$10` to `$15`, `$18`, `$19`, silence, loops, jumps, calls and texts, all made here : on the 48K, 128K and +3, and at the real speed on the 48K. So did a loader of a tape's own, at two speeds, and tapes that end with their last bit.
+- After a block, the next interrupt comes at the same place with "Fast" as with "Real", to about 25 T-states, on the 48K, 128K and +3.
 - 10 seconds of silence are 500 frames on the 48K, and 494 on the later ones, as `limits.md` says. The level is the right way up.
 - `SAVE` on the 48K, 128K and +3, then loaded on a 48K.
 - `.sna`, `.z80` versions 1 to 3, `.szx`, and two in a `.zip`, all made here : every register, the banks, the ports and the sound chip.
@@ -53,6 +56,8 @@ A picture with stripes in the border, and with attributes changed on every line,
 | 35 snapshots and `.tap` files | All show a title, a menu or the game |
 
 With the ROM's blocks loaded by its own loader, 48 Speedlock tapes were run "Fast" and "Real" : the memory was the same to the byte at two moments, but for one on the 128K. That one was put right, and looked at again at six moments. The way the level starts was changed after that, and this wasn't done again.
+
+Phantis (Dinamic, Side A) is reset if an interrupt comes while its loader clears the attributes. That hangs on when in a frame the tape was started. With 0 to 18ms more silence put in, 2 at a time, 3 of the 10 reset on each of the 48K, 128K and +3, and the others loaded. As it is, it loads on the 48K, and resets on the 128K, +2 and +3, with "Fast" and "Real" alike. The Summit files of it load both ways on the 48K.
 
 ## Games
 
