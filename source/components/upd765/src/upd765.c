@@ -14,6 +14,9 @@
 //      programs expect.
 //
 //      A .dsk file has each track's sectors with their marks, and what was wrong with them, which is how disks were protected.
+//      Some have a weak sector, which never reads the same twice. The file should have several copies of it. If it has only one, with
+//      an error in its data, then that is what is read first, and some of it is different each time it is read again. The +3's Speedlock
+//      waits until it is. (One that is longer than the track always has an error, but reads the same.)
 //
 #include <string.h>
 #include "common_module.h"
@@ -204,6 +207,9 @@ static void _StartSector(UPD765 *f) {
     f->done = 0;f->from = s->data;
     const int copies = (s->size > 0) ? s->stored / s->size : 1;
     if (copies > 1) f->from += (f->copy++ % copies) * s->size;
+    const bool isWeak = !_IsWrite(code) && s->stored == s->size && (s->status1 & s->status2 & DATA_ERROR);
+    f->again = (isWeak && s->data == f->last) ? f->again + 1 : 0;
+    f->last = isWeak ? s->data : NULL;
     f->stage = _IsWrite(code) ? FDC_WRITING : FDC_READING;
 }
 
@@ -329,7 +335,8 @@ static uint8_t _ReadData(UPD765 *f,int64_t now) {
     }
     if (f->stage != FDC_READING || now < f->next) return 0xFF;
     const FDCSECTOR *s = &f->sectors[f->sector];
-    const uint8_t d = (f->from + f->done < s->data + s->stored) ? f->from[f->done] : 0x4E; // (More than there is : the gap)
+    uint8_t d = (f->from + f->done < s->data + s->stored) ? f->from[f->done] : 0x4E; // (More than there is : the gap)
+    if (f->again > 0 && (f->done & 3) == 3) d ^= f->again * 29 + f->done;
     f->next += BYTE_US;f->done++;
     if (--f->left == 0) _SectorDone(f);
     return d;

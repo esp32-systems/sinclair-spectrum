@@ -43,8 +43,8 @@ A picture with stripes in the border, and with attributes changed on every line,
 | | |
 | --- | --- |
 | 48 tapes labelled Speedlock, versions 1 to 7 | 45 get to a title, a menu, or a message such as "stop the tape". Platoon [6] and World Series Baseball [4] reset, and Enduro Racer [7] stops with a red border : all three do the same in MAME. The 48K Leviathans go black after "Loading landscape", as in MAME |
-| 48 other tapes, 9 of them Bleepload | 45 get to a title, a menu, or ask for the other side of the tape. All 9 of the Bleeploads do. L.E.D. Storm (Go!) resets, and W.E.C. Le Mans [ZetaLoad] stays at its picture : both do in MAME, and another file of each works. La Abadia del Crimen (128k)(es)[a] doesn't load, and does in MAME |
-| 30 disks, on the +3 | 22 start. 6 don't, and the +3 asks for a tape : they are second sides, and disks for making tapes from. International 5-a-Side says "File not found", and Typhoon was showing stripes : neither has been compared |
+| 48 other tapes, 9 of them Bleepload | 46 get to a title, a menu, or ask for the other side of the tape. All 9 of the Bleeploads do. L.E.D. Storm (Go!) resets, and W.E.C. Le Mans [ZetaLoad] stays at its picture : both do in MAME, and another file of each works. As well as those 48, La Abadia del Crimen (128k)(es)[a] doesn't load, and does in MAME |
+| 30 disks, on the +3 | 23 start. 6 don't, and the +3 asks for a tape : they are second sides, and disks for making tapes from. International 5-a-Side says "File not found", and hasn't been compared |
 | 35 snapshots and `.tap` files | All show a title, a menu or the game |
 
 With the ROM's blocks loaded by its own loader, 48 Speedlock tapes were run "Fast" and "Real" : the memory was the same to the byte at two moments, but for one on the 128K. That one was put right, and looked at again at six moments. The way the level starts was changed after that, and this wasn't done again.

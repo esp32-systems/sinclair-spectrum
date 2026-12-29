@@ -86,6 +86,7 @@ static bool _IsRight(const uint8_t *b,int track,int sector) {
 
 int main(void) {
     static uint8_t b[20000];
+    bool ok;
     _Make();
     _Check("It is ready for a command",(_Status() & 0xF0) == 0x80);
     const int64_t before = now;
@@ -120,8 +121,13 @@ int main(void) {
     image[256 + 2 * 0x1300 + 0x18 + 8 + 4] = 0x20;image[256 + 2 * 0x1300 + 0x18 + 8 + 5] = 0x20;
     n = _Sectors(0x46,2,0xC2,0xC2,b,20000);
     _Check("One with a data error says so, after its data",n == 512 && r[1] == 0x20 && r[2] == 0x20);
+    ok = _IsRight(b,2,1);
+    _Sectors(0x46,2,0xC2,0xC2,b,20000);
+    _Check("It is weak : as it should be at first, and then not",ok && !_IsRight(b,2,1));
+    _Sectors(0x46,2,0xC3,0xC3,b,20000);_Sectors(0x46,2,0xC3,0xC3,b,20000);
+    _Check("One without an error is the same each time",_IsRight(b,2,2));
     const uint8_t id[2] = { 0x4A,0 };
-    bool ok = true;
+    ok = true;
     uint8_t last = 0;
     for (int i = 0;i < 5;i++) { _Command(id,2);_Finish(NULL,false,0);if (i > 0) ok = ok && (r[5] == last + 1 || (last == 0xC9 && r[5] == 0xC1));last = r[5]; }
     _Check("Reading marks gives each as it passes",ok && r[3] == 2);

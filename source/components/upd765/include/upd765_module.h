@@ -52,6 +52,8 @@ typedef struct {
     uint8_t *from;
     int left,done;                                                                  // Bytes of this sector
     int copy;                                                                       // Which of several is next
+    const uint8_t *last;                                                            // The data that was read last,
+    int again;                                                                      // and times it has been since, if it is weak
     uint8_t format[FDC_MOST_SECTORS * 4];
     bool isQuick;                                                                   // Nothing takes any time, if the CPU looks to see if it has. Set it at any time
     int64_t ahead;                                                                  // How far the disk is in front of the time that it is given
