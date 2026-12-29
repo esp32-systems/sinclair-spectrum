@@ -17,6 +17,8 @@
 //      If not, each is only tapped, and each new picture there is after that is another state to look at.
 //
 //      It writes four pictures side by side, all but the first of the same moment : before, nothing held, one held, the other held.
+//      With PLAY_MANY=4 it goes on until it has 4 that aren't alike, and the others are <pictures>_2.ppm and so on.
+//      PLAY_START has steps to take first, if it can't find the way in by itself : see _Begin().
 //      Cells that differ from "nothing held" are marked on their left edge. Somebody has to look at them : a menu can look like play.
 //
 #define _GNU_SOURCE
@@ -46,6 +48,8 @@
 #define TAP             (7)
 #define LONGER          (30)                                                        // If a tap did nothing : some only look between the notes of a tune
 #define SETTLE          (45)
+#define PLAYS           (300)                                                       // This sure
+#define MOST_FINDS      (8)
 #define LOADING         (9000)                                                      // The most frames a part takes to load
 
 typedef struct { const char *name;int usb,joy; } INPUT;                             // joy is as JOYSet has it
@@ -84,13 +88,15 @@ typedef struct {
     char text[ACTIONS][VID_ROWS][VID_COLUMNS + 1];
     uint8_t later[SCREEN];                                                          // As NOTHING, when it was tried twice
     bool isLonger[ACTIONS];
+    int found;                                                                      // Those that look like play, and each unlike the others
+    uint8_t finds[MOST_FINDS][SCREEN];
     NODE nodes[NODES];
 } SHARED;
 
 static SHARED *shared;
 static const char *pictures;
 static char **others;static int otherCount = 0,nextOther = 0;
-static int me = 0;
+static int me = 0,many = 1;
 
 // *******************************************************************************************
 //                          What the emulator needs from elsewhere
@@ -128,6 +134,15 @@ static void _Load(void) {                                                       
 }
 static void _Hold(int n,bool isDown) {
     if (inputs[n].usb != 0) KEYChanged(inputs[n].usb,isDown); else JOYSet(isDown ? inputs[n].joy : 0);
+}
+static uint8_t *_Read(const char *file,int *size);
+static void _Change(void) {                                                         // The next side, or the tape again, and press SPACE
+    int size;
+    if (nextOther < otherCount) {
+        uint8_t *d = _Read(others[nextOther++],&size);
+        if (!TAPInsertData(others[nextOther - 1],d,size)) DSKInsertData(0,others[nextOther - 1],d,size);
+    } else TAPRewind();
+    _Hold(0,true);_Run(TAP);_Hold(0,false);
 }
 static uint8_t *_Read(const char *file,int *size) {
     FILE *f = fopen(file,"rb");
@@ -252,13 +267,23 @@ static int _Probe(void) {
         kinds += isNew;
     }
     if (kinds > 16) best = 40;
+    if (many > 1 && best >= PLAYS) {                                                // Another that looks like it, if it isn't like those before
+        for (int i = 0;i < shared->found;i++) if (_CellsDiffer(now,shared->finds[i],false) < 200) return best;
+        if (shared->found == many) return best;
+        char path[200],name[300];
+        _Path(path,&shared->nodes[me]);
+        memcpy(shared->finds[shared->found++],now,SCREEN);
+        if (shared->found > 1) snprintf(name,sizeof(name),"%s_%d.ppm",pictures,shared->found); else snprintf(name,sizeof(name),"%s.ppm",pictures);
+        _Save(name,now,shared->probes[none][TIMES - 1],shared->probes[first][TIMES - 1],shared->probes[second][TIMES - 1]);
+        if (shared->found > 1) return best;
+    }
     if (best > shared->best) {
         char path[200],name[300];
         shared->best = best;
         _Path(path,&shared->nodes[me]);
         snprintf(shared->what,sizeof(shared->what),"%d\t%s\t%s/%s\t%d",best,path,inputs[first].name,inputs[second].name,kinds);
         snprintf(name,sizeof(name),"%s.ppm",pictures);
-        _Save(name,now,shared->probes[none][TIMES - 1],shared->probes[first][TIMES - 1],shared->probes[second][TIMES - 1]);
+        if (shared->found < 2) _Save(name,now,shared->probes[none][TIMES - 1],shared->probes[first][TIMES - 1],shared->probes[second][TIMES - 1]);
     }
     return best;
 }
@@ -317,12 +342,7 @@ static void _Expand(bool all) {
             else if (n < WAITED) { KEYType(typed[n - INPUTS]);_Run(30); }
             else if (n == WAITED) for (int i = 0;i < 15 && (i < 2 || memcmp(zx.screen,shared->after[NOTHING],SCREEN) == 0);i++) _Run(100);
             else if (n == NOTHING) _Run(TAP);
-            else {
-                int size;
-                if (nextOther < otherCount) { uint8_t *d = _Read(others[nextOther++],&size);if (!TAPInsertData(others[nextOther - 1],d,size)) DSKInsertData(0,others[nextOther - 1],d,size); }
-                else TAPRewind();
-                _Hold(0,true);_Run(TAP);_Hold(0,false);
-            }
+            else _Change();
             _Run(all ? SETTLE * 4 : SETTLE);
             shared->isLonger[n] = n < INPUTS && memcmp(zx.screen,shared->after[NOTHING],SCREEN) == 0;
             if (shared->isLonger[n]) { _Hold(n,true);_Run(LONGER);_Hold(n,false);_Run(SETTLE); }
@@ -379,9 +399,24 @@ static void _Expand(bool all) {
     if (added == 0 && any > 0) _Expand(true);
 }
 
+/**
+ * @brief      What a person found that it needs first, in PLAY_START : names of keys as above, w200 for so many frames, "tape" for the
+ *             next side, and =text to type, with commas between them.
+ */
+static void _Begin(char *steps) {
+    for (char *s = strtok(steps,",");s != NULL;s = strtok(NULL,",")) {
+        if (s[0] == 'w' && s[1] >= '0' && s[1] <= '9') { _Run(atoi(s + 1));continue; }
+        if (s[0] == '=') { KEYType(s + 1);_Run(100);_Load();continue; }
+        if (strcmp(s,"tape") == 0) { _Change();_Load();continue; }
+        for (int n = 0;n < INPUTS;n++) if (strcmp(s,inputs[n].name) == 0) { _Hold(n,true);_Run(TAP);_Hold(n,false);_Run(SETTLE);if (_IsLoading()) _Load(); }
+    }
+}
+
 int main(int argc,char *argv[]) {
     if (argc < 4) return 1;
     pictures = argv[3];
+    if (getenv("PLAY_MANY")) many = atoi(getenv("PLAY_MANY"));
+    if (many > MOST_FINDS) many = MOST_FINDS;
     const double most = (argc > 4) ? atof(argv[4]) : 20;
     if (argc > 5) { others = argv + 5;otherCount = argc - 5; }
     shared = mmap(NULL,sizeof(SHARED),PROT_READ | PROT_WRITE,MAP_SHARED | MAP_ANONYMOUS,-1,0);
@@ -399,6 +434,7 @@ int main(int argc,char *argv[]) {
     _Load();
     if (getenv("PLAY_LOG")) fprintf(stderr,"loaded at %u, tape %d%%, model %d\n",zx.frames,TAPPercent(),ZXGetModel());
     longest = LOADING;wanted = 50;
+    if (getenv("PLAY_START")) _Begin(getenv("PLAY_START"));
     memcpy(now,zx.screen,SCREEN);memcpy(shared->nodes[0].screen,now,SCREEN);
     shared->count = 1;shared->nodes[0].state = 1;
     sem_init(&shared->nodes[0].go,1,0);
@@ -412,7 +448,7 @@ int main(int argc,char *argv[]) {
         while (sem_wait(&shared->nodes[0].go) != 0) {}
         for (;;) {
             const int i = me;
-            if (_Probe() < 300) _Expand(false);
+            if (_Probe() < PLAYS || many > 1) _Expand(false);
             if (me == i) { sem_post(finished);for (;;) pause(); }                   // (A new one comes back from _Expand() too, when its turn comes.)
         }
     }
@@ -424,7 +460,7 @@ int main(int argc,char *argv[]) {
         const double taken = t.tv_sec - start.tv_sec + (t.tv_nsec - start.tv_nsec) / 1e9;
         int best = -1;
         for (int i = 0;i < shared->count;i++) if (shared->nodes[i].state == 1 && (best < 0 || shared->nodes[i].worth > shared->nodes[best].worth)) best = i;
-        if (best < 0 || taken > most || shared->best >= 300) break;                      // (Two that begin small, and a pair that would go together.)
+        if (best < 0 || taken > most || ((many > 1) ? shared->found == many : shared->best >= PLAYS)) break;                      // (Two that begin small, and a pair that would go together.)
         shared->nodes[best].state = 2;
         sem_post(&shared->nodes[best].go);
         struct timespec limit;

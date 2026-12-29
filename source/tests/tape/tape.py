@@ -134,7 +134,7 @@ TAPES = {
     "a loader of its own, slower" : ("t.tzx",Tzx(*[ Usual(b) for b in OWN ],b"\x20\x01\x00",Own(2300,600,1200))),
     "a tape that ends with its last bit" : ("t.tzx",Tzx(Usual(HEADER),Usual(DATA,0))),
     "a loader of its own, and the tape ends with its last bit" : ("t.tzx",Tzx(*[ Usual(b) for b in OWN ],Own(2168,560,1120,0))),
-    "which way up it is, and 10 seconds are 500 frames" : ("t.tzx",Tzx(*[ Usual(b) for b in WAVES ],Pulses([ 30000,40000 ]),
+    "which way up it is, and how long 10 seconds are" : ("t.tzx",Tzx(*[ Usual(b) for b in WAVES ],Pulses([ 30000,40000 ]),
         b"\x20" + struct.pack("<H",10000),Pulses([ 10000,40000,10000,10000 ]))),
     "a .csw, version 1" : ("t.csw",Csw1()),
     "a .csw, version 2" : ("t.csw",Csw2(False)),

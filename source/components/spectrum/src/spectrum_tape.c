@@ -12,6 +12,8 @@
 //      A .tzx is blocks, which say how long each half of each wave is, in T-states. The other kinds are made into one as they are put
 //      in. (This is the Spectrum Next emulator's, and the Amstrad CPC emulator's before that.)
 //
+//      The 128K's clock is 1.3% quicker than the 48K's, which the T-states are of, but they aren't made longer for it : a few files,
+//      such as Ace of Aces', have waves that are only just short enough as it is, and none was found that needs it.
 //      Which way up it is matters to a few loaders, such as Dark Star's. After silence the level is low, and so is the first half wave :
 //      each one after that is the other way up from the last.
 //
@@ -357,17 +359,11 @@ static int _Next(void) {
 //
 // *******************************************************************************************
 
-static int longer = 0;                                                              // What is left over of what is added to each length
-
 static void KEEPINRAM(_Run)(int now) {
     if (now > seen) { moved += now - seen;seen = now; }
     while (edge <= moved) {
         const int length = _Next();
         if (length == 0) { edge = moved + MILLISECOND;return; }                     // The end, or a stop
-        if (zx.type->clock != TAPE_CLOCK) {                                         // The 128K and those after are quicker, and a tape isn't
-            const int64_t more = (int64_t)length * (zx.type->clock - TAPE_CLOCK) + longer;
-            edge += more / TAPE_CLOCK;longer = more % TAPE_CLOCK;
-        }
         edge += length;
     }
 }

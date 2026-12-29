@@ -10,7 +10,7 @@
 ; *******************************************************************************************
 ;
 ;       The tape has a high half wave, 10 seconds of silence, which is low, then one that is high for four times as long as the low one
-;       after it. 10 seconds is 500 frames on every model, though their clocks differ. If it is all so 50000 is then 123, and 50001 is
+;       after it. 10 seconds is 500 frames on the 48K, and 494 on the later ones (limits.md). If it is all so 50000 is then 123, and 50001 is
 ;       45. If not the border is red, and 50002 has how many frames it was.
 ;
         org 40000
@@ -25,11 +25,11 @@
         and a
         sbc hl,de
         ld (50002),hl
-        ld de,497
+        ld de,491
         and a
         sbc hl,de
         jr c,failed
-        ld de,8                                 ; 497 to 504
+        ld de,14                                ; 491 to 504
         and a
         sbc hl,de
         jr nc,failed
