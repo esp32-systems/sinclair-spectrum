@@ -184,8 +184,10 @@ static void _SectorDone(UPD765 *f) {
     const int code = f->command[0] & 31;
     const FDCSECTOR *s = &f->sectors[f->sector];
     if (!_IsWrite(code) && code != READ_TRACK) {
-        if ((s->status1 | s->status2) & DATA_ERROR) { _End(f,ABNORMAL,s->status1 & ~END_OF_CYLINDER,s->status2 & ~IS_DELETED);return; }
         const bool isOther = ((s->status2 & IS_DELETED) != 0) != (code == READ_DELETED);
+        if ((s->status1 | s->status2) & DATA_ERROR) {
+            _End(f,ABNORMAL,s->status1 & ~END_OF_CYLINDER,(s->status2 & ~IS_DELETED) | (isOther ? IS_DELETED : 0));return;
+        }
         if (isOther) { _End(f,ABNORMAL,END_OF_CYLINDER,IS_DELETED);return; }        // (Not skipped, so it is the last.)
     }
     f->order++;

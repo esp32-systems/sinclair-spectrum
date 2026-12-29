@@ -12,6 +12,7 @@ The first that works : the 16K, 48K, 128K, +2, +2A and +3, each with its own tim
 - After "Fast" has gone past part of a tape, interrupts come at the same place in the program as they do with "Real". Phantis was reset without this : its loader is spoilt by an interrupt at the wrong moment. (On a real Spectrum it depends on when PLAY is pressed.)
 - The last half wave of a tape now ends, and the level after silence is low. About 14 Speedlock tapes, and Dark Star, didn't load without this.
 - A disk's weak sector, which should never read the same twice, doesn't, though its file has only one copy of it. The +3 disks with Speedlock needed this : Batman, Robocop, Typhoon, Mercenary and others.
+- When a deleted sector is read as an ordinary one, and its data has an error, the disk controller now says both. It only said the error. No game was seen to need it : 25 disks that have such sectors look as they did.
 - A disk that asks for drive 2 gets drive 0, as on the real ones, which have only one of the two lines. Chase H.Q. and Operation Thunderbolt needed it.
 - A tape that begins with code is started with `LOAD ""CODE`. Many of the first games, for a 16K, are like this : Frenzy, 3D Tanx, Caterpilla.
 - A `.z80` from a Scorpion, which has the banks' numbers without the usual 3 added, can be used.
