@@ -53,6 +53,8 @@ typedef struct {
     int left,done;                                                                  // Bytes of this sector
     int copy;                                                                       // Which of several is next
     uint8_t format[FDC_MOST_SECTORS * 4];
+    bool isQuick;                                                                   // Nothing takes any time, if the CPU looks to see if it has. Set it at any time
+    int64_t ahead;                                                                  // How far the disk is in front of the time that it is given
 } UPD765;
 
 bool FDCSetDisk(UPD765 *f,int drive,uint8_t *image,int size);                       // false if it isn't a .dsk. NULL takes it out. It uses the image where it is

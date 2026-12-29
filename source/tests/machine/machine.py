@@ -92,7 +92,7 @@ ROWS = [ [ "shift","Z","X","C","V" ],list("ASDFG"),list("QWERT"),list("12345"),l
 class Machine:                                                                      # A 48K that runs that program
     count = 0
     def __init__(self,card,*args):
-        port = 32600 + (os.getpid() + Machine.count) % 90
+        port = 18060 + (os.getpid() + Machine.count) % 20
         Machine.count += 1
         self.process = subprocess.Popen([ PROGRAM,"-storage",card,"-headless","-model","48k","-speed","0","-control",str(port) ] + list(args),
                                         stdout = subprocess.DEVNULL,stderr = subprocess.DEVNULL,env = ENVIRONMENT)

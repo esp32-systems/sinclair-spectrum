@@ -150,6 +150,11 @@ bool TAPNeeds48K(void);                                                         
 void TAPFrame(int frame);                                                           // One has ended
 int TAPRead(uint8_t rows,int time);                                                 // 0 or 1, or -1 if it isn't moving
 void TAPWrite(bool level,int time);                                                 // MIC
+int TAPEdge(void);                                                                  // When its level may next change, in this frame
+void TAPPassed(int times,bool hasCounted,int time);                                 // It would have been read so many times more, the last then
+bool TAPSkipToLeader(void);                                                         // To the end of the next, if the ROM would hear it
+const uint8_t *TAPBytes(int *count);                                                // Those that the ROM is about to hear, or NULL
+void TAPSkipBytes(int count);
 void TAPSave(void);                                                                 // What was recorded
 //      spectrum_keyboard.c
 void KEYChanged(uint8_t usbCode,bool isDown);                                       // (From the keyboard's task)

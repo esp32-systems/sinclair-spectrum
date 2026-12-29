@@ -25,6 +25,7 @@ The Sinclair and Amstrad ZX Spectrums, for the Olimex ESP32-P4-PC, Linux and Win
 - [x] The menu, settings, turbo, the debugger, `control.py`.
 - [x] Real programs. **Done when** some are played, and looked at.
 - [x] Windows.
+- [x] Tapes and disks that don't wait, for the board's sake. **Done when** they load as they do at the real speed.
 - [x] It compiles for the board.
 - [x] The documents.
 - [ ] On the board, at full speed.
@@ -40,5 +41,4 @@ Layer 2, the tilemap, sprites, copper, blitter, DMA, the Next's registers, the Z
 | --- | --- |
 | Interface 1, Multiface, ULAplus, Timex | Not wanted now : ideas in `../todo.md` |
 | Snow | It isn't cheap : every fetch of an instruction would have to look for it |
-| Loading the ROM's own tape blocks at once | Running flat out is quick on a PC. It depends on how quick the board is |
 | If ROMs may be in a board that is sold | For the owner : `sources.md` |

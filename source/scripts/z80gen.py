@@ -79,7 +79,7 @@ class Generator(object):
             if z == 0:
                 if ix: return None
                 return [ ("",4),("EXAFAF();",4),
-                         ("IDLE(IR,1);{ int8_t d = (int8_t)IMM();if (--B != 0) { IDLE(PC - 1,5);JUMPBY(d);WZ = PC;EXTRA(5); } }",8),
+                         ("IDLE(IR,1);SPIN_B{ int8_t d = (int8_t)IMM();if (--B != 0) { IDLE(PC - 1,5);JUMPBY(d);WZ = PC;EXTRA(5); } }",8),
                          ("{ int8_t d = (int8_t)IMM();IDLE(PC - 1,5);JUMPBY(d);WZ = PC; }",12),
                          None,None,None,None ][y] or \
                        ("{ int8_t d = (int8_t)IMM();if (%s) { IDLE(PC - 1,5);JUMPBY(d);WZ = PC;EXTRA(5); } }" % CC[y-4],7)
@@ -107,7 +107,7 @@ class Generator(object):
                 if y == 6:
                     return ("%s{ uint8_t v = %s(READ(ea));IDLE(ea,1);WRITE(ea,v); }" % (self.address(),fn),11 + (8 if ix else 0))
                 if ix and y not in [4,5]: return None
-                return ("%s = %s(%s);" % (self.reg(y),fn,self.reg(y)),4)
+                return ("%s%s = %s(%s);" % ("SPIN_A " if y == 7 and z == 5 else "",self.reg(y),fn,self.reg(y)),4)
             if z == 6:
                 if y == 6:
                     return ("%s{ uint8_t v = IMM();%sWRITE(ea,v); }" % (self.address(True),"IDLE(PC - 1,2);" if ix else ""),10 + (5 if ix else 0))

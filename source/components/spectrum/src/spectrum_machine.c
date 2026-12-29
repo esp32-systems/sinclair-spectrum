@@ -39,7 +39,7 @@ enum { P1_SPECIAL = 0x01,P1_WHICH = 0x06,P1_ROM = 0x04,P1_MOTOR = 0x08,P1_STROBE
 ZXSTATE zx;
 uint8_t *zxRead[4],*zxWrite[4];
 bool zxIsShown[4];
-static bool isContended[4];
+bool zxIsContended[4];
 static unsigned reciprocal;                                                         // 2^24 over the length of a line, rounded up
 static uint8_t *nothing,*nowhere;                                                   // Reads as $FF ; writes are lost
 static int nextModel = MODEL_48K;
@@ -49,6 +49,7 @@ static int64_t us = 0;                                                          
 static bool isIssue2 = false;
 static bool turbo = false;
 static int turboRate = 1,rate = 1,rest = 0;                                         // The Z80's T-states in each, now, and those over
+static bool isQuick = false;                                                        // Nothing that only waits for a tape is really run
 static uint8_t printer = 0;                                                         // What is on its port
 
 int KEEPINRAM(ZXTime)(void) { return at + ((rate == 1) ? z80.elapsed : z80.elapsed / rate); }
@@ -66,7 +67,7 @@ static void KEEPINRAM(_SetBank)(int page,int bank) {
     const int banks = zx.type->banks;
     zxRead[page] = zxWrite[page] = zx.ram + bank * ZX_BANK;
     zxIsShown[page] = zxRead[page] == zx.screen;
-    isContended[page] = (zx.type->has & HAS_PLUS3) ? bank >= 4 : (banks == 8) ? (bank & 1) != 0 : bank == 5;
+    zxIsContended[page] = (zx.type->has & HAS_PLUS3) ? bank >= 4 : (banks == 8) ? (bank & 1) != 0 : bank == 5;
 }
 
 /**
@@ -81,7 +82,7 @@ static void KEEPINRAM(_Map)(void) {
         return;
     }
     const int rom = ((zx.p7FFD & P7_ROM) ? 1 : 0) | ((zx.p1FFD & P1_ROM) ? 2 : 0);
-    zxRead[0] = (uint8_t *)zx.rom[rom];zxWrite[0] = nowhere;zxIsShown[0] = isContended[0] = false;
+    zxRead[0] = (uint8_t *)zx.rom[rom];zxWrite[0] = nowhere;zxIsShown[0] = zxIsContended[0] = false;
     _SetBank(1,5);_SetBank(2,2);
     _SetBank(3,(has & HAS_128) ? zx.p7FFD & P7_BANK : 0);
     if (zx.type->banks != 1) return;
@@ -138,6 +139,7 @@ static uint8_t KEEPINRAM(_Floating)(uint16_t port,int time) {
 
 static uint8_t KEEPINRAM(_ReadULA)(uint8_t rows,int time) {
     const int tape = TAPRead(rows,time);                                            // Or it hears itself : bit 4, or MIC too on the first ones
+    if (isQuick && tape >= 0 && QCKIsWanted(time)) z80.stop = true;                 // See _RunTo().
     const uint8_t heard = (zx.type->has & HAS_PLUS3) ? 0 : (isIssue2 && !(zx.type->has & HAS_128)) ? zx.pFE & 0x18 : zx.pFE & 0x10;
     return 0xA0 | KEYRead(rows) | ((tape >= 0 ? tape != 0 : heard != 0) ? 0x40 : 0);
 }
@@ -212,10 +214,20 @@ static int KEEPINRAM(_WaitIdle)(int time,int count) {
 static int KEEPINRAM(_WaitPort)(int time,uint16_t p) {
     if (zx.type->has & HAS_PLUS3) return 0;
     if ((p & 1) == 0) return _Wait(at + time);
-    if (!isContended[p / ZX_BANK]) return 0;
+    if (!zxIsContended[p / ZX_BANK]) return 0;
     int waits = 0;
     for (int i = 0;i < 3;i++) waits += _Wait(at + time + waits + i);
     return waits;
+}
+
+int KEEPINRAM(ZXWait)(int time) { return _Wait(time); }
+
+/**
+ * @brief      When a port is read, if the last four T-states of the instruction that does it start at this time.
+ */
+int KEEPINRAM(ZXPortTime)(int time,uint16_t port) {
+    if (zxIsContended[port / ZX_BANK]) time += _WaitIdle(time,1);
+    return time + 1 + _WaitPort(time + 1 - at,port) + 2;
 }
 
 static inline void _WriteMemory(uint16_t a,uint8_t d) {
@@ -232,9 +244,10 @@ static inline void _WriteMemory(uint16_t a,uint8_t d) {
 #define Z80_ACKNOWLEDGE()       (0xFF)
 #define Z80_CONTEND(t,a)        _Wait(at + (t))
 #define Z80_CONTEND_IDLE(t,a,n) _WaitIdle(at + (t),n)
-#define Z80_CONTEND_PORT(t,p)   (isContended[(p) / ZX_BANK] ? _WaitIdle(at + (t),1) : 0)
+#define Z80_CONTEND_PORT(t,p)   (zxIsContended[(p) / ZX_BANK] ? _WaitIdle(at + (t),1) : 0)
 #define Z80_CONTEND_PORT_2(t,p) _WaitPort(t,p)
-#define Z80_IS_CONTENDED(a)     (isContended[(a) / ZX_BANK])
+#define Z80_IS_CONTENDED(a)     (zxIsContended[(a) / ZX_BANK])
+#define Z80_SPINS()             (isQuick)
 #define Z80_NAME                KEEPINRAM(_Execute)
 static int _Execute(int cycles);
 #include "z80_execute.h"
@@ -264,6 +277,7 @@ static bool KEEPINRAM(_RunTo)(int time) {
         if (ran == 0) return false;
         rest += ran;
         at += rest / rate;rest %= rate;
+        if (z80.stop && isQuick && at < time) at = QCKPassOver(at,time,rate == 1);  // It has just read the tape's level.
     }
     return true;
 }
@@ -280,6 +294,8 @@ void KEEPINRAM(ZXRunFrame)(bool draw) {
     #endif
     rate = turbo ? turboRate : 1;
     if (rest >= rate) rest = 0;
+    isQuick = ZXGetFastLoad() && TAPIsMoving();QCKNewFrame();
+    zx.fdc.isQuick = ZXGetFastLoad();
     VIDStartFrame(draw);
     Z80SetIRQ(true);
     _RunTo(zx.type->irq);
@@ -352,6 +368,7 @@ void ZXReset(void) {
     for (int i = 0;i < ZX_ROMS;i++) zx.rom[i] = (zx.type->roms[i] != NULL) ? MODROM(zx.type->roms[i]) : MODROM(zx.type->roms[0]);
     memset(zx.ram,0,ZX_BANKS * ZX_BANK);
     at = rest = 0;us = base * 1000000 / zx.type->clock;
+    QCKReset();
     ZXPressReset();
     VIDRedraw();
 }

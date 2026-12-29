@@ -35,7 +35,19 @@ A picture with stripes in the border, and with attributes changed on every line,
 - `.tap`, `.csw` (both versions, and packed), `.wav` (8 bit, and 16 bit stereo), and `.tzx` blocks `$10` to `$15`, `$18`, `$19`, silence, loops, jumps, calls and texts, all made here : on the 48K, 128K and +3, and at the real speed on the 48K. So did a loader of a tape's own, at two speeds.
 - `SAVE` on the 48K, 128K and +3, then loaded on a 48K.
 - `.sna`, `.z80` versions 1 to 3, `.szx`, and two in a `.zip`, all made here : every register, the banks, the ports and the sound chip.
-- **No tape with real protection, no commercial game, and no disk by others has been tried.** There were none here.
+
+## Commercial games
+
+161 files were run by `games.py`, and their pictures looked at. **They were only loaded, not played.** The files aren't in the repository.
+
+| | |
+| --- | --- |
+| 48 tapes labelled Speedlock, versions 1 to 7 | 45 get to a title, a menu, or a message such as "stop the tape". Platoon [6] and World Series Baseball [4] reset, and Enduro Racer [7] stops with a red border : all three do the same in MAME. The 48K Leviathans go black after "Loading landscape", as in MAME |
+| 48 other tapes, 9 of them Bleepload | 45 get to a title, a menu, or ask for the other side of the tape. All 9 of the Bleeploads do. L.E.D. Storm (Go!) resets, and W.E.C. Le Mans [ZetaLoad] stays at its picture : both do in MAME, and another file of each works. La Abadia del Crimen (128k)(es)[a] doesn't load, and does in MAME |
+| 30 disks, on the +3 | 22 start. 6 don't, and the +3 asks for a tape : they are second sides, and disks for making tapes from. International 5-a-Side says "File not found", and Typhoon was showing stripes : neither has been compared |
+| 35 snapshots and `.tap` files | All show a title, a menu or the game |
+
+With the ROM's blocks loaded by its own loader, 48 Speedlock tapes were run "Fast" and "Real" : the memory was the same to the byte at two moments, but for one on the 128K. That one was put right, and looked at again at six moments. The way the level starts was changed after that, and this wasn't done again.
 
 ## Games
 
@@ -54,3 +66,4 @@ A picture with stripes in the border, and with attributes changed on every line,
 - The debugger : the code, registers, single steps, and stopping.
 - Windows, with Wine : `PRINT 6*7` on the +3, and GLAZX's menu on the 128K, whose picture was the same to the last dot.
 - The mouse hasn't been tried with a program. Nor has a second joystick, nor any USB gamepad.
+- The audio works : the owner's own check, on 29th December 2026.

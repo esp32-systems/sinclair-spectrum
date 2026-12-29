@@ -11,6 +11,7 @@
 | `spectrum_sound.c` | The speaker, the tape and the AY |
 | `spectrum_keyboard.c` `spectrum_joystick.c` | Keys, typing by itself, joysticks and the mouse |
 | `spectrum_tape.c` | Tapes, and recording |
+| `spectrum_quick.c` | Passing over a loader's waiting |
 | `spectrum_disk.c` | The +3's two drives : their files |
 | `spectrum_snapshot.c` `spectrum_file.c` `spectrum_printer.c` | Snapshots, reading files and `.zip`s, and the printer |
 
@@ -26,4 +27,6 @@ So the picture is right to the T-state, however it is changed, and costs little 
 
 ## Tapes
 
-Each kind of file is made into a `.tzx`, whose blocks say how long each half wave is. The level is worked out when port `FE` is read. The tape moves while a program listens : it reads the port again and again, counting. With "Fast", everything runs flat out while it moves.
+Each kind of file is made into a `.tzx`, whose blocks say how long each half wave is. The level is worked out when port `FE` is read. The tape moves while a program listens : it reads the port again and again, counting. With "Fast", everything runs flat out while it moves, and `spectrum_quick.c` does more. The Z80 stops just after it reads the level. If it is in the 48K ROM's `LD-BYTES`, the leader is skipped and the bytes are put straight in the memory. If it is in any other loop that counts, the loop is followed once, and the time and the count are moved on to the next change. The +3's disk controller is ready as soon as it is asked.
+
+After silence the level is low, and so is the first half wave. The last one ends, though nothing comes after it. Some loaders need both.

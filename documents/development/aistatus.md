@@ -16,7 +16,8 @@ For whoever picks this up. Read it first, then `plans.md`, and `../todo.md` for 
 - `z80_main.h` and its fellows are made by `source/scripts/z80gen.py`. Change that, not them.
 - **Reading a port like `7FFD` on a 128K writes to it.** A test that reads one by accident locks the paging.
 - **The 128K's editor loses keys** after ENTER, and after the first key when a message is showing, as it draws the screen again. Typing by itself waits for that.
-- A tape moves only while something listens. `_Listen()` in `spectrum_tape.c` decides that.
+- A tape moves only while something listens. `_Listen()` and `TAPFrame()` in `spectrum_tape.c` decide that.
+- **"Fast" isn't only running flat out.** `spectrum_quick.c` passes over a loader's waiting. If a tape loads with "Real" and not with "Fast", the fault is there.
 - The last frame of `control.py run` is always drawn, so a picture after it is of now.
 
 ## The rules

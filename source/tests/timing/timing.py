@@ -259,7 +259,7 @@ again:  djnz again
 def Run(model,code,frames,what):                                                   # Run it in this emulator, and return what(link)
     sys.path.insert(0,os.path.join(HERE,"..","..","scripts"))
     import control
-    port = 32100 + (os.getpid() * 4 + list(MODELS).index(model)) % 600              # (So that two at once are apart)
+    port = 18000 + (os.getpid() * 4 + list(MODELS).index(model)) % 40               # (So that two at once are apart)
     environment = dict(os.environ,SDL_VIDEODRIVER = "dummy",SDL_AUDIODRIVER = "dummy")
     with tempfile.TemporaryDirectory() as card:
         p = subprocess.Popen([ PROGRAM,"-storage",card,"-headless","-model",model,"-speed","0","-control",str(port) ],

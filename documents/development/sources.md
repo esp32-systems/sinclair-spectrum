@@ -33,7 +33,7 @@ Which files they are, and their sums, are in `../roms.md`.
 | `common` `display` `usb` `hid` `keyboard` `sound` `storage` `roms` `network`, `control.py` | `/aux/systems/components`, by way of `microbee` | As it is, but `roms` can list more that are missing |
 | `runtime`, `environment`, `testdisplay`, the menu, settings, `control` and `spectrum_run.c` | `microbee` | The names, commands and items are the Spectrum's |
 | `z80` | `spectrum-next`, with `microbee`'s debugger | Made again : `../components/z80.md` |
-| `upd765`, and `z80/test` | `amstrad-cpc` | As it is. That project is GPL v3, but this is the owner's own code |
+| `upd765`, and `z80/test` | `amstrad-cpc` | `upd765` can now go without waiting (`isQuick`), which `amstrad-cpc` could use. The tests are as they were. That project is GPL v3, but this is the owner's own code |
 | `archive` | `nes` | As it is |
 | `spectrum_tape.c` `spectrum_sound.c` and `spectrum_snapshot.c` | `spectrum-next` | Without the Next's parts, and with `.csw`, `.wav`, `.szx` and recording |
 
@@ -50,7 +50,7 @@ Which files they are, and their sums, are in `../roms.md`.
 
 ## Games that it was tried with
 
-They are free from their authors' own pages, and aren't in the repository :
+The owner's own collection was used as well, for `../validation.md`. None of it is in the repository. The others are free from their authors' own pages, and aren't in the repository :
 
 | | |
 | --- | --- |

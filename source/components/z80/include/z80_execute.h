@@ -29,6 +29,11 @@
 //          Z80_CONTEND_PORT_2(time,p)  and in the last three T-states of using it
 //          Z80_IS_CONTENDED(a)         false if there never is one there now
 //
+//      It can also define this. Then a DJNZ or a DEC A : JR NZ that only goes round itself is done at once, as far as there is time for,
+//      and everything is as if it had gone round :
+//
+//          Z80_SPINS()                 true if they are to be
+//
 //      z80.elapsed, for the machine's functions, is then when the port is read or written, or the memory written. Without them it is when
 //      the instruction started.
 //
@@ -225,6 +230,26 @@ ACCESS(uint8_t,Z_INPORT)(Z80LOCAL *s,uint16_t p) {
 }
 ACCESS(void,Z_OUTPORT)(Z80LOCAL *s,uint16_t p,uint8_t d) { z80.elapsed = cycles;Z80_OUT(p,d);_Attention(); }
 
+#endif
+
+//
+//      Those that only wait. The last time round is left to the instruction, for its flags.
+//
+#ifdef Z80_SPINS
+#define SPIN_A          if (Z80_SPINS()) Z_SPIN(s,&A,0x20,0xFD,16);
+#define SPIN_B          if (Z80_SPINS() && !Z80_IS_CONTENDED(IR)) Z_SPIN(s,&B,0xFE,0xFE,13);
+ACCESS(void,Z_SPIN)(Z80LOCAL *s,uint8_t *count,uint8_t next,uint8_t last,int time) {
+    const uint16_t end = s->pc + (time == 16);
+    if (Z80_FETCH(s->pc) != next || Z80_FETCH(end) != last || Z80_IS_CONTENDED(end) || Z80_IS_CONTENDED((uint16_t)(s->pc - 1))) return;
+    int times = (uint8_t)(*count - 1);
+    if (cycles + times * time >= s->limit) times = (s->limit - cycles - 1) / time;
+    if (s->limit <= cycles || times <= 0) return;
+    *count -= times;cycles += times * time;s->r += (time == 16) ? times * 2 : times;
+    WZ = s->pc - 1;
+}
+#else
+#define SPIN_A
+#define SPIN_B
 #endif
 
 INLINE void Z_PUSH(Z80LOCAL *s,uint16_t v) { WRITE((uint16_t)(SP - 1),v >> 8);SP -= 2;WRITE(SP,v & 0xFF); }
@@ -683,6 +708,8 @@ int Z80_NAME(int cyclesWanted) {
 #undef INPORT
 #undef OUTPORT
 #undef _Attention
+#undef SPIN_A
+#undef SPIN_B
 #undef PUSH
 #undef POP
 #undef ADD8

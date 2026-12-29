@@ -67,7 +67,7 @@ Two USB gamepads are two joysticks. The first is a Kempston and the second a Sin
 
 "Start a tape, snapshot or disk" in the menu does it all. By hand, put a tape in with "Tape", then type `LOAD ""` and ENTER, or choose Tape Loader on a later model. There is no need to press play : the tape moves while a program listens to it, and stops when it doesn't.
 
-With "Tapes and disks" at "Fast", everything runs flat out while a tape moves. At "Real" it takes as long as it did, with its sound and stripes. Loaders of a game's own work both ways.
+With "Tapes and disks" at "Fast", everything runs flat out while a tape moves, and the waiting is passed over. At "Real" it takes as long as it did, with its sound and stripes. Loaders of a game's own work both ways.
 
 `SAVE` puts what is saved at the end of the tape that is in, if it is a `.tap`, or in `saved.tap`. "(make an empty one here)", for the tape in the menu, makes a new one.
 

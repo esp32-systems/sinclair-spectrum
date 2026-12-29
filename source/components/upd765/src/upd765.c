@@ -306,7 +306,7 @@ void FDCReset(UPD765 *f) {
     f->stepTime = DEFAULT_STEP_US;
 }
 
-void FDCSetMotor(UPD765 *f,bool on,int64_t now) { _Run(f,now);f->isMotorOn = on; }
+void FDCSetMotor(UPD765 *f,bool on,int64_t now) { _Run(f,now + f->ahead);f->isMotorOn = on; }
 bool FDCIsBusy(const UPD765 *f) { return f->stage != FDC_COMMAND || f->isMotorOn; }
 
 static uint8_t _Status(const UPD765 *f,int64_t now) {
@@ -335,12 +335,27 @@ static uint8_t _ReadData(UPD765 *f,int64_t now) {
     return d;
 }
 
+/**
+ * @brief      The CPU is looking to see if it is ready. If it is quick, the disk is at once where it would have been when it was, so
+ *             everything still passes the head in its turn. Something that waits without looking is as it was.
+ */
+static int64_t _Hurry(UPD765 *f,int64_t now) {
+    int64_t until = now;
+    for (int i = 0;i < 4;i++) if (f->arrives[i] > until) until = f->arrives[i];
+    if (until == now && (f->stage == FDC_FINDING || f->stage == FDC_READING || f->stage == FDC_WRITING) && f->next > now) until = f->next;
+    f->ahead += until - now;
+    return until;
+}
+
 uint8_t FDCRead(UPD765 *f,int reg,int64_t now) {
+    now += f->ahead;
+    if (f->isQuick && reg == 0) { _Run(f,now);now = _Hurry(f,now); }
     _Run(f,now);
     return (reg == 0) ? _Status(f,now) : _ReadData(f,now);
 }
 
 void FDCWrite(UPD765 *f,uint8_t d,int64_t now) {
+    now += f->ahead;
     _Run(f,now);
     if (f->stage == FDC_COMMAND) {
         f->command[f->count++] = d;

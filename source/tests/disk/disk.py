@@ -40,7 +40,7 @@ def Disk(sectors,isExtended = False,tracks = 40):                               
 class Machine:
     count = 0
     def __init__(self,card,*args):
-        port = 32700 + os.getpid() % 40 + Machine.count
+        port = 18080 + os.getpid() % 12 + Machine.count
         Machine.count += 1
         environment = dict(os.environ,SDL_VIDEODRIVER = "dummy",SDL_AUDIODRIVER = "dummy")
         self.process = subprocess.Popen([ PROGRAM,"-storage",card,"-headless","-model","plus3","-speed","0","-control",str(port) ] + REAL + list(args),

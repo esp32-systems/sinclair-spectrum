@@ -116,7 +116,7 @@ for number,(name,data,wanted,hasAY) in enumerate(FILES):
     with tempfile.TemporaryDirectory() as card:
         path = os.path.join(card,name)
         with open(path,"wb") as f: f.write(data)
-        port = 32000 + (os.getpid() + number) % 90
+        port = 18040 + (os.getpid() + number) % 20
         process = subprocess.Popen([ PROGRAM,"-storage",card,"-headless","-model","48k" if wanted != "48k" else "16k","-load",path,"-control",str(port) ],
                                    stdout = subprocess.DEVNULL,stderr = subprocess.DEVNULL,env = dict(os.environ,SDL_VIDEODRIVER = "dummy",SDL_AUDIODRIVER = "dummy"))
         for i in range(50):

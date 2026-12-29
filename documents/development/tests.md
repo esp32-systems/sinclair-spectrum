@@ -12,6 +12,7 @@
 | `python3 source/tests/tape/tape.py [-real] [model]` | Worked out | 17 tapes : each kind of file and block, and a loader of a tape's own. 2 seconds |
 | `python3 source/tests/snapshot/snapshot.py` | Worked out | 17 snapshots, two of them in a `.zip`. 5 seconds |
 | `python3 source/tests/disk/disk.py [-real]` | The +3's ROM | FORMAT, SAVE, CAT, COPY, LOAD, both kinds of `.dsk`, starting from one, and the RAM modes. 5 seconds |
+| `python3 source/tests/games/games.py <list> <directory> <pictures>` | Looking at them | Your own games, many at once, with their pictures put on sheets. Its heading has the list's layout. 100 tapes take about 25 seconds |
 
 `timing.py` and `screen.py` want MAME's ROMs in directories called `spectrum`, `spec128`, `specpls2` and `specpls3`, with its names. They are the ones in `roms`, but the +3's are joined in pairs.
 

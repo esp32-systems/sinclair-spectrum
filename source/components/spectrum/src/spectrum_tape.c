@@ -12,9 +12,15 @@
 //      A .tzx is blocks, which say how long each half of each wave is, in T-states. The other kinds are made into one as they are put
 //      in. (This is the Spectrum Next emulator's, and the Amstrad CPC emulator's before that.)
 //
+//      Which way up it is matters to a few loaders, such as Dark Star's. After silence the level is low, and so is the first half wave :
+//      each one after that is the other way up from the last.
+//
 //      A Spectrum can't start or stop a tape : someone presses the keys. Here it moves while a program listens to it. That is when an
 //      instruction reads port $FE again and again, with the same rows of the keyboard, and has counted one more in some register each
 //      time. What waits for a key doesn't count.
+//
+//      When it doesn't, the tape stops at once if it is between two blocks. But if the program doesn't look at the keyboard either, it is
+//      busy, and the silence there goes on to its end, as it would : Dark Star's listens for a moment, and then starts itself again.
 //
 //      Recording : MIC's changes are turned back into bytes, if they are as long as the ROM makes them. Each block goes on the end of the
 //      tape that is in, if it is a .tap, or of saved.tap.
@@ -54,6 +60,7 @@ static int size = 0;
 static char where[FS_MAXFILENAMESIZE+1] = "";
 static bool isMoving = false,isHalted = false,level = false;
 static int reads = 0,quiet = 0,stopped = 0;                                         // In this frame ; frames without enough ; since a stop
+static bool isLooked = false;                                                       // Port $FE has been read in this frame
 static int64_t moved = 0,edge = 0;                                                  // Where the tape is, and when the level next changes
 static int seen = 0;                                                                // The time in the frame that moved is for
 
@@ -63,6 +70,8 @@ static struct {
     int leader,leaderLength,sync[2],syncs;                                          // Pulses still to go
     int zero,one,bits,bitsLeft,at,half;                                             // The data : at is a byte
     int pause;                                                                      // Milliseconds after it
+    bool isSilent;                                                                  // The next half wave is low, whatever was before it
+    int ended;                                                                      // Nothing comes next : 1 as the last half wave ends, 2 when it has
     int64_t sampleLength,over;                                                      // 65536ths of a T-state, and those left from the last
     int loopTo,loops;
     int calls,call,callFrom;                                                        // Of a list of them, which, and the block it is in
@@ -216,7 +225,7 @@ static bool _StartBlock(void) {
                 break;
             case 0x24:   t.next = d + 2;t.loops = _Word(d);t.loopTo = t.next;break;
             case 0x25:   t.next = (--t.loops > 0) ? t.loopTo : d;break;
-            case 0x2B:   t.next = d + 5;if (d + 4 < size) level = !(tape[d + 4] & 1);break; // (It changes as the next one starts.)
+            case 0x2B:   t.next = d + 5;t.isSilent = false;if (d + 4 < size) level = !(tape[d + 4] & 1);break; // (It changes as the next one starts.)
             default:     t.next = _After(p);break;                                  // The rest say something about it, or are a choice
         }
         if (t.next < HEADER) return false;
@@ -224,6 +233,7 @@ static bool _StartBlock(void) {
     return false;
 }
 
+static inline void _Change(void) { if (t.isSilent) t.isSilent = false; else level = !level; }
 static inline int _Bit(void) {                                                      // The next, without taking it
     return (tape[t.at] >> (7 - t.bits)) & 1;
 }
@@ -284,7 +294,12 @@ static int _Next(void) {
         bool changes = true;
         switch (t.stage) {
             case AT_BLOCK:
-                if (!_StartBlock()) return 0;
+                if (!_StartBlock()) {                                               // The end, or a stop : the last half wave has to end, and then it is low.
+                    if (t.ended == 2) return 0;
+                    if (t.ended++ == 0) _Change(); else { level = false;t.isSilent = true; }
+                    return MILLISECOND;
+                }
+                t.ended = 0;
                 continue;
             case AT_LEADER:
                 if (t.leader > 0) { t.leader--;length = t.leaderLength;break; }
@@ -307,31 +322,31 @@ static int _Next(void) {
                 int64_t most = t.over;
                 while (t.bitsLeft > 0 && _Bit() == is && most < (1ll << 40)) { most += t.sampleLength;_TakeBit(); }
                 length = (int)(most >> 16);t.over = most & 0xFFFF;
-                level = !is;
+                level = is;changes = false;t.isSilent = false;
                 break;
             }
             case AT_RUNS: {
                 if (t.at >= t.next || t.at >= size) { t.stage = AT_PAUSE;t.half = 0;continue; }
                 int n = tape[t.at++];
                 if (n == 0) { n = _Long(t.at);t.at += 4; }
-                level = !level;
+                _Change();
                 const int64_t most = n * t.sampleLength + t.over;
                 t.over = most & 0xFFFF;
                 if (most >> 16 == 0) continue;
                 return (most >> 16 > 0x10000000) ? 0x10000000 : (int)(most >> 16);
             }
             case AT_SYMBOLS:
-                length = _Symbols(&changes);
+                t.isSilent = false;length = _Symbols(&changes);                     // (They say themselves.)
                 if (length == 0) { t.stage = AT_PAUSE;t.half = 0;continue; }
                 break;
             case AT_PAUSE:                                                          // The last half wave has to end, and then it is low.
                 if (t.pause == 0) { t.stage = AT_BLOCK;continue; }
-                if (t.half == 0) { t.half = 1;level = !level;return MILLISECOND; }
-                t.stage = AT_BLOCK;level = false;
+                if (t.half == 0) { t.half = 1;_Change();return MILLISECOND; }
+                t.stage = AT_BLOCK;t.ended = 2;level = false;t.isSilent = true;
                 return t.pause * MILLISECOND;
         }
         if (length == 0) continue;
-        if (changes) level = !level;
+        if (changes) _Change();
         return length;
     }
 }
@@ -407,12 +422,13 @@ static void _EndRecording(int frame) {                                          
     if (isRecording && lastEdge < -LONGEST * 2) _EndBlock();
 }
 
+static uint8_t lastRows = 0,last[6];                                                // At the last read : what was read, B C D E H and L,
+static int lastTime = 0;                                                            // and when
+
 /**
  * @brief      Is this a program that is listening ? See the start of this file.
  */
 static void KEEPINRAM(_Listen)(uint8_t rows,int time) {
-    static uint8_t lastRows = 0,last[6];
-    static int lastTime = 0;
     const uint8_t now[6] = { z80.bc.b.h,z80.bc.b.l,z80.de.b.h,z80.de.b.l,z80.hl.b.h,z80.hl.b.l };
     bool hasCounted = false;
     for (int i = 0;i < 6;i++) { const uint8_t by = now[i] - last[i];hasCounted |= by == 1 || by == 0xFF;last[i] = now[i]; }
@@ -423,11 +439,67 @@ static void KEEPINRAM(_Listen)(uint8_t rows,int time) {
 
 int KEEPINRAM(TAPRead)(uint8_t rows,int time) {
     if (tape == NULL) return -1;
+    isLooked = true;
     _Listen(rows,time);
     if (!isMoving) return -1;
     _Run(time);
     AUDTape(level,time);
     return level;
+}
+
+// *******************************************************************************************
+//
+//                              For spectrum_quick.c, just after TAPRead()
+//
+// *******************************************************************************************
+
+#define ENOUGH          (2140 * 2168)                                               // T-states of a leader : it waits a second, then counts 512
+#define LEFT            (16)                                                        // Half waves that are left for it to hear
+#define MOST_PAUSES     (64)
+
+int KEEPINRAM(TAPEdge)(void) { return seen + (int)(edge - moved); }
+
+void KEEPINRAM(TAPPassed)(int times,bool hasCounted,int time) {
+    const uint8_t now[6] = { z80.bc.b.h,z80.bc.b.l,z80.de.b.h,z80.de.b.l,z80.hl.b.h,z80.hl.b.l };
+    if (hasCounted) reads += times;
+    for (int i = 0;i < 6;i++) last[i] = now[i];
+    lastTime = time;
+}
+
+/**
+ * @brief      Go past the silence, and nearly all of the leader after it.
+ *
+ * @return     false if there isn't one that the ROM would hear. The silence may have gone.
+ */
+bool TAPSkipToLeader(void) {
+    if (!isMoving) return false;
+    for (int i = 0;i < MOST_PAUSES && (t.stage == AT_BLOCK || t.stage == AT_PAUSE);i++) {
+        const int length = _Next();
+        edge = moved + (length ? length : MILLISECOND);
+        if (length == 0) return false;
+    }
+    if (t.stage != AT_LEADER || !IS_LEADER(t.leaderLength) || (int64_t)t.leader * t.leaderLength < ENOUGH) return false;
+    t.leader = LEFT + (t.leader & 1);                                               // (Which way up the data is stays as it was.)
+    edge = moved + t.leaderLength;
+    return true;
+}
+
+/**
+ * @brief      What the ROM is about to read, if it has just heard the start of a byte, and the waves are of lengths that it can.
+ *
+ * @param[out] count  How many can be skipped. There is always one more after them
+ */
+const uint8_t *TAPBytes(int *count) {
+    const bool isSlow = t.zero >= 600 && t.zero <= 1100 && t.one >= 1300 && t.one <= 2600; // (It says 1 from about 2400, for the two halves.)
+    if (!isMoving || t.stage != AT_DATA || !isSlow || t.half != 1 || t.bits != 0) return NULL;
+    *count = t.bitsLeft / 8 - 1;
+    return tape + t.at;
+}
+
+void TAPSkipBytes(int count) {
+    const int was = _Bit() ? t.one : t.zero;
+    t.at += count;t.bitsLeft -= count * 8;
+    edge += (_Bit() ? t.one : t.zero) - was;                                        // It is as far into the first bit of another
 }
 
 /**
@@ -442,7 +514,9 @@ void TAPFrame(int frame) {
     const bool isBetween = t.stage == AT_BLOCK || t.stage == AT_PAUSE;
     stopped = isHalted ? stopped + 1 : 0;
     if (stopped > STOP_FRAMES) isHalted = false;                                    // Someone presses PLAY again
-    if (isMoving && quiet >= (isBetween ? QUIET_FRAMES : QUIET_INSIDE)) { isMoving = isHalted = false;AUDTape(false,frame); }
+    const bool isSilent = isBetween && !isLooked && edge - moved > frame;
+    isLooked = false;
+    if (isMoving && !isSilent && quiet >= (isBetween ? QUIET_FRAMES : QUIET_INSIDE)) { isMoving = isHalted = false;AUDTape(false,frame); }
 }
 
 bool TAPIsMoving(void) { return isRecording || (isMoving && !(t.stage == AT_BLOCK && (t.next >= size || isHalted))); }
@@ -457,7 +531,7 @@ const char *TAPWhere(void) { return where; }
 int TAPPercent(void) { return (tape == NULL || size <= HEADER) ? 0 : (int)((int64_t)((t.stage == AT_BLOCK) ? t.next : t.block) * 100 / size); }
 
 void TAPRewind(void) {
-    memset(&t,0,sizeof(t));t.block = t.next = HEADER;
+    memset(&t,0,sizeof(t));t.block = t.next = HEADER;t.ended = 2;t.isSilent = true;
     moved = 0;edge = BLANK;level = isHalted = isMoving = false;quiet = QUIET_FRAMES;reads = 0;
 }
 
