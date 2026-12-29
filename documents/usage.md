@@ -65,7 +65,7 @@ Two USB gamepads are two joysticks. The first is a Kempston and the second a Sin
 
 ## Tapes
 
-"Start a tape, snapshot or disk" in the menu does it all. By hand, put a tape in with "Tape", then type `LOAD ""` and ENTER, or choose Tape Loader on a later model. One that begins with code needs `LOAD ""CODE`, and the menu knows. There is no need to press play : the tape moves while a program listens to it, and stops when it doesn't.
+"Start a tape, snapshot or disk" in the menu does it all. By hand, put a tape in with "Tape", then type `LOAD ""` and ENTER, or choose Tape Loader on a later model. One that begins with code needs `LOAD ""CODE`, and one whose program was saved with no line to start at needs `RUN` afterwards : the menu does both. There is no need to press play : the tape moves while a program listens to it, and stops when it doesn't.
 
 With "Tapes and disks" at "Fast", everything runs flat out while a tape moves, and the waiting is passed over. At "Real" it takes as long as it did, with its sound and stripes. Loaders of a game's own work both ways.
 

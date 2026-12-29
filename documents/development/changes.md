@@ -15,6 +15,7 @@ The first that works : the 16K, 48K, 128K, +2, +2A and +3, each with its own tim
 - A disk's weak sector, which should never read the same twice, doesn't, though its file has only one copy of it. The +3 disks with Speedlock needed this : Batman, Robocop, Typhoon, Mercenary and others.
 - When a deleted sector is read as an ordinary one, and its data has an error, the disk controller now says both. It only said the error. No game was seen to need it : 25 disks that have such sectors look as they did.
 - A disk that asks for drive 2 gets drive 0, as on the real ones, which have only one of the two lines. Chase H.Q. and Operation Thunderbolt needed it.
+- A tape whose program was saved with no line to start at is told to `RUN`, on every model, when it is started from the menu, by `-load` or by `control.py`. It used to stop at "0 OK, 0:1", as LOAD leaves it. Robospy, Tanx and Dodgems are like this.
 - A tape that begins with code is started with `LOAD ""CODE`. Many of the first games, for a 16K, are like this : Frenzy, 3D Tanx, Caterpilla.
 - A `.z80` from a Scorpion, which has the banks' numbers without the usual 3 added, can be used.
 - The tape goes on through a silence if the program is busy, and not looking at the keyboard.

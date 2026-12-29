@@ -76,6 +76,7 @@ void INPRestart(void) {
 /**
  * @brief      LOAD "" : the 48K has it on a key, and the others in their menus. The +2A and +3 try the disk first, if there is one.
  *             Many of the first games, for a 16K, have no BASIC and need LOAD ""CODE. The later models go to 48 BASIC for that.
+ *             A program that was saved with no line to start at is told to RUN.
  */
 void INPStartTape(void) {
     if (ZXGetModel() == MODEL_16K && TAPNeeds48K()) ZXSetModel(MODEL_48K);
@@ -84,6 +85,10 @@ void INPStartTape(void) {
     TAPRewind();
     const bool hasMenu = MODHas(ZXGetModel(),HAS_128);
     if (TAPIsCode()) INPTypeWhenReady(hasMenu ? "\\d\\d\\d\\nj\"\"\x0Ei\\n" : "j\"\"\x0Ei\\n"); // (CODE is both shifts, then I.)
+    else if (TAPNeedsRun()) {                                                       // (It ends at the menu. The +3's BASIC tries the disk
+        INPTypeWhenReady(MODHas(ZXGetModel(),HAS_PLUS3) ? "\\n \\d\\nLOAD \"t:\"\\nRUN\\n" : // for the next part, unless told.)
+                         hasMenu ? "\\n \\d\\nRUN\\n" : "j\"\"\\nr\\n");
+    }
     else INPTypeWhenReady(hasMenu ? "\\n" : "j\"\"\\n");
 }
 

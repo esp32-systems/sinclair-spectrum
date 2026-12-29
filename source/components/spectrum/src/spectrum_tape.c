@@ -748,3 +748,13 @@ bool TAPIsCode(void) {
     }
     return false;
 }
+
+/**
+ * @brief      Is it a program that was saved with no line to start at ? LOAD leaves it for somebody to type RUN.
+ */
+bool TAPNeedsRun(void) {
+    for (int p = HEADER,seen = 0;p >= HEADER && p + 24 <= size && seen < 8;p = _After(p),seen++) {
+        if (tape[p] == 0x10 && _Word(p + 3) == 19 && tape[p + 5] == 0) return tape[p + 6] == 0 && _Word(p + 19) >= 0x8000;
+    }
+    return false;
+}

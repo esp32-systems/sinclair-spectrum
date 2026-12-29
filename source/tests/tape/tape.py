@@ -131,6 +131,8 @@ TAPES = {
         Usual(DATA),b"\x27")),
     "code first, which needs LOAD \"\"CODE" : ("t.tzx",Tzx(Usual(Block(0,b"\3" + b"code      " + struct.pack("<HHH",1000,50000,32768))),
         Usual(Block(255,bytes([ 123,45 ] * 500))))),
+    "a program with no line to start at, which needs RUN" : ("t.tzx",Tzx(Usual(Block(0,b"\0unstarted " + struct.pack("<HHH",len(STARTER),32768,len(STARTER)))),
+        *[ Usual(b) for b in OWN[1:] ],Own(2168,560,1120))),
     "a loader of its own" : ("t.tzx",Tzx(*[ Usual(b) for b in OWN ],Own(2168,560,1120))),
     "a loader of its own, slower" : ("t.tzx",Tzx(*[ Usual(b) for b in OWN ],b"\x20\x01\x00",Own(2300,600,1200))),
     "a tape that ends with its last bit" : ("t.tzx",Tzx(Usual(HEADER),Usual(DATA,0))),
