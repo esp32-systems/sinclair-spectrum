@@ -2,11 +2,11 @@
 
 Outstanding work only. A thing is taken out when it is done.
 
-- On the board : `stripes128.tap`, The Addams Family and Dark Star loaded to the end, and about 50 games played, not only started.
-- Play the games in `validation.md` that were only loaded. Tapes known to be Alkatraz.
-- CP/M on the +3.
-- The rest of `.szx` : what it says of things that aren't here is left out.
-- `file.c` and the workflow for GitHub have never been run for this one : it isn't on GitHub.
+- On the board : 50Hz, and why it started again by itself twice (`validation.md`).
+- Tapes known to be Alkatraz.
+- La Abadia del Crimen (128k)(es)[a], which loads in MAME and not here (`validation.md`).
+- CP/M on the +3 : no disk of it has been found to try.
+- The workflow for GitHub, and `flash.py`, have never been run for this one.
 
 ## Ideas
 

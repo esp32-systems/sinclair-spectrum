@@ -1,6 +1,6 @@
 # Where it has got to
 
-**It works on the PC, on Linux and Windows, and on the board, where only menus and speeds have been looked at** (29th December 2026). It isn't on GitHub, as the owner hasn't asked for that.
+**It works on the PC, on Linux and Windows, and on the board, where 49 games were in play at full speed** (29th December 2026). Version 1.0 is the first release.
 
 For whoever picks this up. Read it first, then `plans.md`, and `../todo.md` for what is left.
 

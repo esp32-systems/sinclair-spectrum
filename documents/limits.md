@@ -5,6 +5,7 @@
 - The Interface 1 and microdrives, the Multiface, the ZX Printer, ULAplus, and the Timex and Russian machines. `todo.md` has some as ideas.
 - The 128K's keypad, and the serial (RS232 and MIDI) port on the later ones.
 - Saving a snapshot.
+- In a `.szx` : what it says of things that aren't here, such as an Interface 1, is left out.
 - Snow : what a real ULA draws when the I register points at its memory.
 - In a `.tzx` : a choice block isn't followed, and goes on with what is next. In `$18`, data that is packed with zlib isn't read. (In a `.csw` file it is.)
 

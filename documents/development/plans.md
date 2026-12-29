@@ -28,8 +28,8 @@ The Sinclair and Amstrad ZX Spectrums, for the Olimex ESP32-P4-PC, Linux and Win
 - [x] Tapes and disks that don't wait, for the board's sake. **Done when** they load as they do at the real speed.
 - [x] It compiles for the board.
 - [x] The documents.
-- [ ] On the board, at full speed.
-- [ ] GitHub, if the owner wants it.
+- [x] On the board, at full speed.
+- [ ] GitHub. The owner asked for it on 29th December 2026.
 
 ## Taken out of `spectrum-next`
 

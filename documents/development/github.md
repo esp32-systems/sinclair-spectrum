@@ -1,6 +1,6 @@
 # GitHub, and putting it on the board
 
-**It isn't on GitHub yet** : the owner hasn't asked for that. When it is, `.github/workflows/build.yml` has GitHub build three things, each time `main` is pushed (unless only `development` or `components` documents changed) :
+`.github/workflows/build.yml` has GitHub build three things, each time `main` is pushed (unless only `development` or `components` documents changed) :
 
 | | |
 | --- | --- |
