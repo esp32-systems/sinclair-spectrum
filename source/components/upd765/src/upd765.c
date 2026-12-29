@@ -13,6 +13,9 @@
 //      does in the real one. An Amstrad never tells it to stop, so every read or write ends with "end of cylinder", which its
 //      programs expect.
 //
+//      The controller can have four drives, but only one of the two lines that say which goes anywhere : 2 and 3 are 0 and 1 again.
+//      Some of Ocean's disks for the +3 use 2.
+//
 //      A .dsk file has each track's sectors with their marks, and what was wrong with them, which is how disks were protected.
 //      Some have a weak sector, which never reads the same twice. The file should have several copies of it. If it has only one, with
 //      an error in its data, then that is what is read first, and some of it is different each time it is read again. The +3's Speedlock
@@ -119,7 +122,7 @@ static void _End(UPD765 *f,uint8_t status0,uint8_t status1,uint8_t status2) {
     _Result(f,7);
 }
 
-static bool _IsReady(const UPD765 *f) { return f->isMotorOn && f->drive < FDC_DRIVES && f->disk[f->drive].image != NULL; }
+static bool _IsReady(const UPD765 *f) { return f->isMotorOn && f->disk[f->drive].image != NULL; }
 
 // *******************************************************************************************
 //
@@ -234,7 +237,7 @@ static bool _Format(UPD765 *f) {
  * @brief      Bring it up to date.
  */
 static void _Run(UPD765 *f,int64_t now) {
-    for (int i = 0;i < 4;i++) if (f->arrives[i] != 0 && now >= f->arrives[i]) { f->arrives[i] = 0;f->head[i] = f->target[i];f->isDone[i] = true; }
+    for (int i = 0;i < 4;i++) if (f->arrives[i] != 0 && now >= f->arrives[i]) { f->arrives[i] = 0;f->head[i & 1] = f->target[i];f->isDone[i] = true; }
     while (f->stage == FDC_FINDING && now >= f->next) if (f->sector < 0) _NotFound(f); else _StartSector(f);
     if ((f->stage == FDC_READING || f->stage == FDC_WRITING) && now >= f->next + LATE_US) _End(f,ABNORMAL,OVERRUN,0);
 }
@@ -246,7 +249,7 @@ static void _Run(UPD765 *f,int64_t now) {
 // *******************************************************************************************
 
 static void _Seek(UPD765 *f,int track,int64_t now) {
-    const int drive = f->command[1] & 3,steps = (track > f->head[drive]) ? track - f->head[drive] : f->head[drive] - track;
+    const int drive = f->command[1] & 3,from = f->head[drive & 1],steps = (track > from) ? track - from : from - track;
     f->target[drive] = track;f->arrives[drive] = now + 1 + (int64_t)steps * f->stepTime;
     f->isDone[drive] = false;
 }
@@ -255,8 +258,8 @@ static void _SenseInterrupt(UPD765 *f) {
     for (int i = 0;i < 4;i++) {
         if (!f->isDone[i]) continue;
         f->isDone[i] = false;
-        const bool isThere = i < FDC_DRIVES && f->isMotorOn && f->disk[i].image != NULL;
-        f->result[0] = SEEK_ENDED | i | (isThere ? 0 : ABNORMAL | NOT_READY);f->result[1] = f->head[i];
+        const bool isThere = f->isMotorOn && f->disk[i & 1].image != NULL;
+        f->result[0] = SEEK_ENDED | i | (isThere ? 0 : ABNORMAL | NOT_READY);f->result[1] = f->head[i & 1];
         _Result(f,2);
         return;
     }
@@ -265,7 +268,7 @@ static void _SenseInterrupt(UPD765 *f) {
 }
 
 static void _SenseDrive(UPD765 *f) {
-    const FDCDISK *d = (f->drive < FDC_DRIVES) ? &f->disk[f->drive] : NULL;
+    const FDCDISK *d = &f->disk[f->drive];
     const bool isReady = _IsReady(f);
     f->result[0] = (f->command[1] & 7) | (isReady ? 0x20 : 0) | (f->head[f->drive] == 0 ? 0x10 : 0) | (isReady && d->sides > 1 ? 0x08 : 0) |
                    (!isReady || d->isProtected ? 0x40 : 0);
@@ -275,7 +278,7 @@ static void _SenseDrive(UPD765 *f) {
 static void _Execute(UPD765 *f,int64_t now) {
     const int code = f->command[0] & 31;
     f->count = 0;f->stage = FDC_COMMAND;
-    f->drive = f->command[1] & 3;f->side = (f->command[1] >> 2) & 1;
+    f->drive = f->command[1] & 1;f->side = (f->command[1] >> 2) & 1;
     switch (code) {
         case SPECIFY:           f->stepTime = (16 - (f->command[1] >> 4)) * 2000;return;
         case SENSE_DRIVE:       _SenseDrive(f);return;

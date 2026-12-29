@@ -9,8 +9,8 @@
 | `python3 source/tests/machine/machine.py` | Worked out | BASIC on each, every key, the joystick, pitches, stereo, the printer. 20 seconds |
 | `python3 source/tests/timing/timing.py [-mame <ROMs>] [model]` | `expected.txt`, or MAME | How long 33 things take at each of 24 T-states, and the floating bus. 5 seconds, or 40 with MAME |
 | `python3 source/tests/screen/screen.py -mame <ROMs>` | MAME | The picture, with the border and attributes changed as they are drawn. 10 seconds |
-| `python3 source/tests/tape/tape.py [-real] [model]` | Worked out | 17 tapes : each kind of file and block, and a loader of a tape's own. 2 seconds |
-| `python3 source/tests/snapshot/snapshot.py` | Worked out | 17 snapshots, two of them in a `.zip`. 5 seconds |
+| `python3 source/tests/tape/tape.py [-real] [model]` | Worked out | 18 tapes : each kind of file and block, one that begins with code, and a loader of a tape's own. 2 seconds |
+| `python3 source/tests/snapshot/snapshot.py` | Worked out | 18 snapshots, two of them in a `.zip`. 5 seconds |
 | `python3 source/tests/disk/disk.py [-real]` | The +3's ROM | FORMAT, SAVE, CAT, COPY, LOAD, both kinds of `.dsk`, starting from one, and the RAM modes. 5 seconds |
 | `python3 source/tests/games/games.py <list> <directory> <pictures>` | Looking at them | Your own games, many at once, with their pictures put on sheets. Its heading has the list's layout. 100 tapes take about 25 seconds |
 

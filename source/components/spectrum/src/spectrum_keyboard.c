@@ -106,7 +106,7 @@ static int typeStart = 0,typeLength = 0,typeFrame = 0;
 
 /**
  * @brief      Hold down, or let go of, the keys for a character. The arrows are 8 left, 9 right, 11 up and 12 down, and
- *             BREAK is 27.
+ *             BREAK is 27. 14 is both shifts, for the 48K's words that are below the keys or above them.
  */
 static void _TypeKey(char c,bool isDown) {
     static const char symbols[] = "!@#$%&'()_<>;\"^-+=:?/*,.",keys[] = "1234567890rtophjklzcvbnm";
@@ -122,6 +122,7 @@ static void _TypeKey(char c,bool isDown) {
     if (c == '\n') typed[KEY_ENTER] = isDown;
     if (c == ' ') typed[KEY_SPACE] = isDown;
     if (c == 27) typed[KEY_ESC] = isDown;
+    if (c == 14) typed[KEY_LEFTSHIFT] = typed[KEY_LEFTCTRL] = isDown;
     KEYAgain();
 }
 

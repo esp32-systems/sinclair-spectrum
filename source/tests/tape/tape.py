@@ -126,6 +126,8 @@ TAPES = {
         Turbo(HEADER,855,1710),b"\x22",b"\x35" + b"x" * 16 + struct.pack("<I",3) + b"abc",Turbo(DATA,855,1710),b"\x2A\0\0\0\0",b"\x20\0\0")),
     "a jump, and calls" : ("t.tzx",Tzx(b"\x23\x03\x00",Usual(DATA),b"\x20\x01\x00",b"\x26\x02\x00\x03\x00\x05\x00",b"\x20\0\0",b"\x20\x01\x00",Usual(HEADER),b"\x27",
         Usual(DATA),b"\x27")),
+    "code first, which needs LOAD \"\"CODE" : ("t.tzx",Tzx(Usual(Block(0,b"\3" + b"code      " + struct.pack("<HHH",1000,50000,32768))),
+        Usual(Block(255,bytes([ 123,45 ] * 500))))),
     "a loader of its own" : ("t.tzx",Tzx(*[ Usual(b) for b in OWN ],Own(2168,560,1120))),
     "a loader of its own, slower" : ("t.tzx",Tzx(*[ Usual(b) for b in OWN ],b"\x20\x01\x00",Own(2300,600,1200))),
     "a .csw, version 1" : ("t.csw",Csw1()),

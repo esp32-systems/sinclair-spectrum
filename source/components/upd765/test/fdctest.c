@@ -126,6 +126,9 @@ int main(void) {
     _Check("It is weak : as it should be at first, and then not",ok && !_IsRight(b,2,1));
     _Sectors(0x46,2,0xC3,0xC3,b,20000);_Sectors(0x46,2,0xC3,0xC3,b,20000);
     _Check("One without an error is the same each time",_IsRight(b,2,2));
+    const uint8_t second[9] = { 0x46,2,2,0,0xC3,2,0xC3,0x2A,0xFF };
+    _Command(second,9);n = _Finish(b,false,20000);
+    _Check("Drive 2 is drive 0",n == 512 && _IsRight(b,2,2) && (r[0] & 3) == 2);
     const uint8_t id[2] = { 0x4A,0 };
     ok = true;
     uint8_t last = 0;

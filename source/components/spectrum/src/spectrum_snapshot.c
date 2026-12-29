@@ -125,6 +125,11 @@ static void _Unpack(const uint8_t *from,const uint8_t *end,uint8_t *to,int size)
     }
 }
 
+static bool _HasPage(const uint8_t *d,int size,int page) {
+    for (int at = 32 + _Word(d + 30);at + 3 <= size;at += 3 + ((_Word(d + at) == 0xFFFF) ? ZX_BANK : _Word(d + at))) if (d[at + 2] == page) return true;
+    return false;
+}
+
 static bool _LoadZ80(const uint8_t *d,int size) {
     const uint8_t *end = d + size;
     const int flags = (d[12] == 0xFF) ? 1 : d[12];
@@ -146,11 +151,12 @@ static bool _LoadZ80(const uint8_t *d,int size) {
         return true;
     }
     const int longer = _Word(d + 30),has = zx.type->has;
+    const int first = (d[34] == 10 && _HasPage(d,size,0)) ? 0 : 3;                  // A Scorpion's may have the banks' own numbers.
     z80.pc = _Word(d + 32);
     for (const uint8_t *p = d + 32 + longer;p + 3 <= end;) {
         const int length = _Word(p),page = p[2],stored = (length == 0xFFFF) ? ZX_BANK : length;
         static const int8_t banks48[12] = { -1,-1,-1,-1,2,0,-1,-1,5,-1,-1,-1 };
-        const int bank = (page >= 12) ? -1 : (has & HAS_128) ? page - 3 : banks48[page];
+        const int bank = (page >= 12) ? -1 : (has & HAS_128) ? page - first : banks48[page];
         p += 3;
         if (p + stored > end) return false;
         if (bank >= 0 && bank < ZX_BANKS) {

@@ -66,11 +66,11 @@ def Z80Header(pc,flags):
 def Z801(isPacked):
     data = bytes(BANKS[5] + BANKS[2] + BANKS[0])
     return Z80Header(PC,0x20 if isPacked else 0) + (Pack(data) + b"\0\xED\xED\0" if isPacked else data)
-def Z80(version,hardware,is128,isPacked = True,port1FFD = 0):
+def Z80(version,hardware,is128,isPacked = True,port1FFD = 0,first = 3):
     extra = struct.pack("<HBBBBB",PC,hardware,P7FFD if is128 else 0,0,0,0) + bytes(AY)
     if version == 3: extra += bytes(31) + (bytes([ port1FFD ]) if port1FFD else b"")
     out = Z80Header(0,0) + struct.pack("<H",len(extra)) + extra
-    for bank,page in ([ (b,b + 3) for b in range(8) ] if is128 else [ (5,8),(2,4),(0,5) ]):
+    for bank,page in ([ (b,b + first) for b in range(8) ] if is128 else [ (5,8),(2,4),(0,5) ]):
         data = Pack(BANKS[bank]) if isPacked else bytes(BANKS[bank])
         out += struct.pack("<HB",len(data) if isPacked else 0xFFFF,page) + data
     return out
@@ -104,6 +104,7 @@ FILES = [                                                                       
     ("a.z80",Z80(3,7,True,True,4),"plus3",True),
     ("a.z80",Z80(3,12,True),"plus2",True),
     ("a.z80",Z80(3,13,True,True,4),"plus2a",True),
+    ("a.z80",Z80(3,10,True,True,0,0),"128k",True),                                  # A Scorpion's, with the banks' own numbers
     ("a.szx",Szx(1,True),"48k",False),
     ("a.szx",Szx(2,True),"128k",True),
     ("a.szx",Szx(3,False),"plus2",True),

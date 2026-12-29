@@ -718,3 +718,13 @@ bool TAPNeeds48K(void) {
     }
     return false;
 }
+
+/**
+ * @brief      Is the first thing on it code ? LOAD "" would look for a program, and go past it.
+ */
+bool TAPIsCode(void) {
+    for (int p = HEADER,seen = 0;p >= HEADER && p + 24 <= size && seen < 8;p = _After(p),seen++) {
+        if (tape[p] == 0x10 && _Word(p + 3) == 19 && tape[p + 5] == 0) return tape[p + 6] == 3;
+    }
+    return false;
+}

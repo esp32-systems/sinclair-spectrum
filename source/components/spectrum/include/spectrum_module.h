@@ -146,6 +146,7 @@ const char *TAPWhere(void);
 void TAPRewind(void);
 int TAPPercent(void);                                                               // How far through it is
 bool TAPIsMoving(void);                                                             // Something is reading it, or writing
+bool TAPIsCode(void);                                                               // It has no program first, and needs LOAD ""CODE
 bool TAPNeeds48K(void);                                                             // Its first code or program can't fit in 16K
 void TAPFrame(int frame);                                                           // One has ended
 int TAPRead(uint8_t rows,int time);                                                 // 0 or 1, or -1 if it isn't moving
