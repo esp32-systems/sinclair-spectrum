@@ -98,7 +98,7 @@ bool ZXUpdate(void) {
     }
     if (speed != 1) draw = now - lastDrawn >= SEEN_US;
     if (!VIDReady()) draw = false;                                                  // The machine never waits for the picture.
-    if (drawNext) { drawNext = false;draw = true; }
+    if (drawNext || framesLeft == 1) { drawNext = false;draw = true; }                // (The last one of a "run" is what a picture shows.)
     #ifdef CPU_DEBUGGER
     static bool wasShowing = false;                                                 // Don't draw over its screen.
     const bool isShowing = DBGIsShowing();
