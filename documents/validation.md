@@ -1,6 +1,10 @@
 # What it was checked with
 
-All on the PC, on 29th December 2026. **Nothing has been tried on the board yet.** Pictures were looked at.
+On 29th December 2026, on the PC but for what is under "The board". Pictures were looked at.
+
+## The board
+
+All six models ran at 50 frames a second. Athena, Parabola, Arkanoid, Astroclone and Misifu Remeow got to their menus. Robocop 2's disk loaded in 7 seconds, and the tape of Turrican II in 13. The Addams Family and Dark Star were still loading after a minute or so, and weren't waited for. **No game has been played on it yet.**
 
 ## The models
 
@@ -32,7 +36,8 @@ A picture with stripes in the border, and with attributes changed on every line,
 
 ## Tapes and snapshots
 
-- `.tap`, `.csw` (both versions, and packed), `.wav` (8 bit, and 16 bit stereo), and `.tzx` blocks `$10` to `$15`, `$18`, `$19`, silence, loops, jumps, calls and texts, all made here : on the 48K, 128K and +3, and at the real speed on the 48K. So did a loader of a tape's own, at two speeds.
+- `.tap`, `.csw` (both versions, and packed), `.wav` (8 bit, and 16 bit stereo), and `.tzx` blocks `$10` to `$15`, `$18`, `$19`, silence, loops, jumps, calls and texts, all made here : on the 48K, 128K and +3, and at the real speed on the 48K. So did a loader of a tape's own, at two speeds, and tapes that end with their last bit.
+- 10 seconds of silence are 500 frames on the 48K, 128K, +2 and +3, and the level is the right way up.
 - `SAVE` on the 48K, 128K and +3, then loaded on a 48K.
 - `.sna`, `.z80` versions 1 to 3, `.szx`, and two in a `.zip`, all made here : every register, the banks, the ports and the sound chip.
 
@@ -43,8 +48,8 @@ A picture with stripes in the border, and with attributes changed on every line,
 | | |
 | --- | --- |
 | 48 tapes labelled Speedlock, versions 1 to 7 | 45 get to a title, a menu, or a message such as "stop the tape". Platoon [6] and World Series Baseball [4] reset, and Enduro Racer [7] stops with a red border : all three do the same in MAME. The 48K Leviathans go black after "Loading landscape", as in MAME |
-| 48 other tapes, 9 of them Bleepload | 46 get to a title, a menu, or ask for the other side of the tape. All 9 of the Bleeploads do. L.E.D. Storm (Go!) resets, and W.E.C. Le Mans [ZetaLoad] stays at its picture : both do in MAME, and another file of each works. As well as those 48, La Abadia del Crimen (128k)(es)[a] doesn't load, and does in MAME |
-| 30 disks, on the +3 | 23 start. 6 don't, and the +3 asks for a tape : they are second sides, and disks for making tapes from. International 5-a-Side says "File not found", and hasn't been compared |
+| 48 other tapes, 9 of them Bleepload | 46 get to a title, a menu, or ask for the other side of the tape. All 9 of the Bleeploads do. L.E.D. Storm (Go!) resets, and W.E.C. Le Mans [ZetaLoad] stays at its picture : both do in MAME, and another file of each works. As well as those 48, La Abadia del Crimen (128k)(es)[a] loads or not by luck : with 1 to 7ms more silence before its first long block, 4 of 7 go on. Its other two 128K files load |
+| 30 disks, on the +3 | 23 start. 6 don't, and the +3 asks for a tape : they are second sides, and disks for making tapes from. One of those is International 5-a-Side's Side A, which asks for a file that is only on Side B. Side B starts |
 | 35 snapshots and `.tap` files | All show a title, a menu or the game |
 
 With the ROM's blocks loaded by its own loader, 48 Speedlock tapes were run "Fast" and "Real" : the memory was the same to the byte at two moments, but for one on the 128K. That one was put right, and looked at again at six moments. The way the level starts was changed after that, and this wasn't done again.

@@ -357,11 +357,17 @@ static int _Next(void) {
 //
 // *******************************************************************************************
 
+static int longer = 0;                                                              // What is left over of what is added to each length
+
 static void KEEPINRAM(_Run)(int now) {
     if (now > seen) { moved += now - seen;seen = now; }
     while (edge <= moved) {
         const int length = _Next();
         if (length == 0) { edge = moved + MILLISECOND;return; }                     // The end, or a stop
+        if (zx.type->clock != TAPE_CLOCK) {                                         // The 128K and those after are quicker, and a tape isn't
+            const int64_t more = (int64_t)length * (zx.type->clock - TAPE_CLOCK) + longer;
+            edge += more / TAPE_CLOCK;longer = more % TAPE_CLOCK;
+        }
         edge += length;
     }
 }

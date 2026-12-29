@@ -1,6 +1,6 @@
 # Where it has got to
 
-**It works on the PC, on Linux and Windows, and it builds for the board. It hasn't been run on the board** (29th December 2026). It isn't on GitHub, as the owner hasn't asked for that.
+**It works on the PC, on Linux and Windows, and on the board, where only menus and speeds have been looked at** (29th December 2026). It isn't on GitHub, as the owner hasn't asked for that.
 
 For whoever picks this up. Read it first, then `plans.md`, and `../todo.md` for what is left.
 

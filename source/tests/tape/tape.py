@@ -70,23 +70,25 @@ def General(block):                                                             
 def Pieces(block): return b"\x12" + struct.pack("<HH",2168,Leader(block)) + b"\x13\x02" + struct.pack("<HH",667,735) + b"\x14" + struct.pack("<HHBH",855,1710,8,1000) + Three(len(block)) + block
 
 
-def Assemble():
+def Assemble(name):
     with tempfile.TemporaryDirectory() as d:
-        subprocess.run([ "z80asm","-o",d + "/l.bin",HERE + "/loader.asm" ],check = True)
+        subprocess.run([ "z80asm","-o",d + "/l.bin",HERE + "/" + name ],check = True)
         with open(d + "/l.bin","rb") as f: return f.read()
 
-LOADER = Assemble()
 CLEAR,LOAD,CODE,RANDOMIZE,USR = b"\xFD",b"\xEF",b"\xAF",b"\xF9",b"\xC0"
 STARTER = Line(10,CLEAR + Number(39999) + b":" + LOAD + b"\"\"" + CODE + b":" + RANDOMIZE + USR + Number(40000))
-OWN = [ Block(0,b"\0" + b"starter   " + struct.pack("<HHH",len(STARTER),10,len(STARTER))),Block(255,STARTER),
-        Block(0,b"\3" + b"loader    " + struct.pack("<HHH",len(LOADER),40000,32768)),Block(255,LOADER) ]
+def Starts(program):                                                                # BASIC that loads it, and it
+    return [ Block(0,b"\0" + b"starter   " + struct.pack("<HHH",len(STARTER),10,len(STARTER))),Block(255,STARTER),
+             Block(0,b"\3" + b"program   " + struct.pack("<HHH",len(program),40000,32768)),Block(255,program) ]
+OWN = Starts(Assemble("loader.asm"))
+WAVES = Starts(Assemble("waves.asm"))
 SECRET = bytes((i * 7 + (i >> 4)) & 255 for i in range(1024))
 CHECK = 0
 for value in SECRET: CHECK ^= value
 SECRET += bytes([CHECK])
 
-def Usual(block): return b"\x10" + struct.pack("<HH",1000,len(block)) + block
-def Own(leader,zero,one): return b"\x11" + struct.pack("<HHHHHHBH",leader,600,650,zero,one,2000,8,1000) + Three(len(SECRET)) + SECRET
+def Usual(block,pause = 1000): return b"\x10" + struct.pack("<HH",pause,len(block)) + block
+def Own(leader,zero,one,pause = 1000): return b"\x11" + struct.pack("<HHHHHHBH",leader,600,650,zero,one,2000,8,pause) + Three(len(SECRET)) + SECRET
 
 def Wave(rate):                                                                     # Both blocks, as how many samples each half wave is
     runs,at,done = [],0,0
@@ -130,6 +132,10 @@ TAPES = {
         Usual(Block(255,bytes([ 123,45 ] * 500))))),
     "a loader of its own" : ("t.tzx",Tzx(*[ Usual(b) for b in OWN ],Own(2168,560,1120))),
     "a loader of its own, slower" : ("t.tzx",Tzx(*[ Usual(b) for b in OWN ],b"\x20\x01\x00",Own(2300,600,1200))),
+    "a tape that ends with its last bit" : ("t.tzx",Tzx(Usual(HEADER),Usual(DATA,0))),
+    "a loader of its own, and the tape ends with its last bit" : ("t.tzx",Tzx(*[ Usual(b) for b in OWN ],Own(2168,560,1120,0))),
+    "which way up it is, and 10 seconds are 500 frames" : ("t.tzx",Tzx(*[ Usual(b) for b in WAVES ],Pulses([ 30000,40000 ]),
+        b"\x20" + struct.pack("<H",10000),Pulses([ 10000,40000,10000,10000 ]))),
     "a .csw, version 1" : ("t.csw",Csw1()),
     "a .csw, version 2" : ("t.csw",Csw2(False)),
     "a .csw, version 2, packed" : ("t.csw",Csw2(True)),
