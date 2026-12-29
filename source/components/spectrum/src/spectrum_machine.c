@@ -271,7 +271,10 @@ int KEEPINRAM(Z80Execute)(int cycles) {
  * @return     false if it was closed, in the debugger.
  */
 static bool KEEPINRAM(_RunTo)(int time) {
+    static int waits = 0;                                                           // After part of a tape was skipped
     while (at < time) {
+        if (isQuick) waits += QCKWaits(); else waits = 0;
+        if (waits > 0) { const int now = (waits < time - at) ? waits : time - at;waits -= now;at += now;continue; }
         const int ran = Z80Execute((time - at) * rate - rest);
         z80.elapsed = 0;
         if (ran == 0) return false;

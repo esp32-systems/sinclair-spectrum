@@ -15,7 +15,8 @@
 //      The ROM's LD-BYTES, wherever it was called from, is looking for a leader : the tape goes on to the end of the next one, and it is
 //      as if it had heard all of it. At the start of a byte of the block, all of them but the last are put into memory, or
 //      compared with it. The ROM itself does the first byte, the last, the check byte, and anything that doesn't match, so what it
-//      leaves in the registers, and what it does if something is wrong, are its own. The tape is then where it would have been.
+//      leaves in the registers, and what it does if something is wrong, are its own. The tape is then where it would have been. The
+//      Z80 and the tape both wait for the odd part of a frame, so that the next interrupt comes at the same place in the program too.
 //
 //      Any other loop that only counts and reads the level, whoever wrote it and wherever it is : it is followed once, to see what it
 //      does and how long it takes. Then it is as if it had gone round until the level changes. The counter, R and the time,
@@ -44,8 +45,10 @@
 static const uint8_t *known = NULL;                                                 // The ROM that was looked at, and if it is that one
 static bool isKnown48 = false;
 static int refused = 0;
+static int waits = 0;                                                               // T-states until it goes on
 
-void QCKReset(void) { known = NULL; }
+void QCKReset(void) { known = NULL;waits = 0; }
+int KEEPINRAM(QCKWaits)(void) { const int time = waits;waits = 0;return time; }
 void KEEPINRAM(QCKNewFrame)(void) { refused = 0; }
 bool KEEPINRAM(QCKIsWanted)(int time) { return refused < MOST_REFUSED && TAPEdge() - time > WORTHWHILE; }
 
@@ -246,8 +249,10 @@ static int KEEPINRAM(_Loop)(int time,const int limit) {
 int KEEPINRAM(QCKPassOver)(int time,int limit,bool isExact) {
     if (z80.pc == LD_SAMPLED && _Is48ROM()) {
         const uint16_t caller = _ReadWord(z80.sp.w);
-        if (caller == LD_START_EDGE && _Leader(time)) return time;
-        if (caller == LD_EDGE_HALF && z80.hl.b.l == 1 && _ReadWord(z80.sp.w + 2) == LD_BIT_EDGE && _Bytes(time)) return time;
+        const bool isDone = (caller == LD_START_EDGE && _Leader(time)) ||
+                            (caller == LD_EDGE_HALF && z80.hl.b.l == 1 && _ReadWord(z80.sp.w + 2) == LD_BIT_EDGE && _Bytes(time));
+        waits += TAPHoldBack(zx.frame);
+        if (isDone || waits > 0) return time;                                       // (Only silence may have gone.)
     }
     const int after = isExact ? _Loop(time,limit) : -1;
     if (after < 0) { refused++;return time; }

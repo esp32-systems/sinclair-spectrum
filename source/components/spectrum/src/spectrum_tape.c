@@ -64,6 +64,7 @@ static bool isMoving = false,isHalted = false,level = false;
 static int reads = 0,quiet = 0,stopped = 0;                                         // In this frame ; frames without enough ; since a stop
 static bool isLooked = false;                                                       // Port $FE has been read in this frame
 static int64_t moved = 0,edge = 0;                                                  // Where the tape is, and when the level next changes
+static int64_t skipped = 0;                                                         // T-states of it that were gone past
 static int seen = 0;                                                                // The time in the frame that moved is for
 
 static struct {
@@ -477,11 +478,13 @@ bool TAPSkipToLeader(void) {
     if (!isMoving) return false;
     for (int i = 0;i < MOST_PAUSES && (t.stage == AT_BLOCK || t.stage == AT_PAUSE);i++) {
         const int length = _Next();
-        edge = moved + (length ? length : MILLISECOND);
+        skipped += edge - moved;edge = moved + (length ? length : MILLISECOND);
         if (length == 0) return false;
     }
     if (t.stage != AT_LEADER || !IS_LEADER(t.leaderLength) || (int64_t)t.leader * t.leaderLength < ENOUGH) return false;
-    t.leader = LEFT + (t.leader & 1);                                               // (Which way up the data is stays as it was.)
+    const int left = LEFT + (t.leader & 1);
+    skipped += edge - moved + (int64_t)(t.leader - left - 1) * t.leaderLength;
+    t.leader = left;                                                                // (Which way up the data is stays as it was.)
     edge = moved + t.leaderLength;
     return true;
 }
@@ -500,8 +503,23 @@ const uint8_t *TAPBytes(int *count) {
 
 void TAPSkipBytes(int count) {
     const int was = _Bit() ? t.one : t.zero;
+    for (int i = 0;i < count;i++) {
+        const int ones = __builtin_popcount(tape[t.at + i]);
+        skipped += 2 * (ones * t.one + (8 - ones) * t.zero);
+    }
     t.at += count;t.bitsLeft -= count * 8;
     edge += (_Bit() ? t.one : t.zero) - was;                                        // It is as far into the first bit of another
+}
+
+/**
+ * @brief      Hold the tape for what is left of a frame, after all of those that were gone past.
+ *
+ * @return     How long that is. If the Z80 waits for it too, it goes on at the same place in a frame as if nothing was gone past.
+ */
+int TAPHoldBack(int frame) {
+    const int held = (int)(skipped % frame);
+    skipped = 0;edge += held;
+    return held;
 }
 
 /**

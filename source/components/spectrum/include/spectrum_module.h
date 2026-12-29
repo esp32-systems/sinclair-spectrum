@@ -156,6 +156,7 @@ void TAPPassed(int times,bool hasCounted,int time);                             
 bool TAPSkipToLeader(void);                                                         // To the end of the next, if the ROM would hear it
 const uint8_t *TAPBytes(int *count);                                                // Those that the ROM is about to hear, or NULL
 void TAPSkipBytes(int count);
+int TAPHoldBack(int frame);                                                         // Hold it for the odd part of a frame of what was skipped : how long
 void TAPSave(void);                                                                 // What was recorded
 //      spectrum_keyboard.c
 void KEYChanged(uint8_t usbCode,bool isDown);                                       // (From the keyboard's task)

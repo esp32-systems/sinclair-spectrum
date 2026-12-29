@@ -27,4 +27,5 @@ int ZXPortTime(int time,uint16_t port);                                         
 void QCKReset(void);
 void QCKNewFrame(void);
 bool QCKIsWanted(int time);                                                         // The tape has just been read : is it worth looking at what does ?
+int QCKWaits(void);                                                                 // T-states that the Z80 waits, after a skip. Then there are none
 int QCKPassOver(int time,int limit,bool isExact);                                   // Pass over waiting for it, but not past the limit. The time it is then
