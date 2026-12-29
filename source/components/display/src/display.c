@@ -289,7 +289,14 @@ static uint32_t syncAt = 0;                                                     
 void DSPSetRefresh(int hertz) { refresh = (hertz == 50) ? 50 : 60; }
 int DSPGetRefresh(void) { return refresh; }
 
+static bool isNew = false;                                                          // A frame has been drawn since the last sync
+static int repeated = 0;                                                            // How often one hadn't
+
+void DSPNewFrame(void) { __atomic_store_n(&isNew,true,__ATOMIC_RELEASE); }
+int DSPGetRepeated(void) { return __atomic_load_n(&repeated,__ATOMIC_ACQUIRE); }
+
 static bool IRAM_ATTR _Sync(esp_lcd_panel_handle_t panel,esp_lcd_dpi_panel_event_data_t *data,void *context) {
+    if (!__atomic_exchange_n(&isNew,false,__ATOMIC_ACQ_REL)) __atomic_add_fetch(&repeated,1,__ATOMIC_ACQ_REL);
     __atomic_store_n(&syncAt,(uint32_t)esp_timer_get_time(),__ATOMIC_RELEASE);
     return false;
 }

@@ -22,6 +22,8 @@
 
 void DSPSetRefresh(int hertz);                                                      // (Board) 50 or 60, before it is started
 int DSPGetRefresh(void);
+void DSPNewFrame(void);                                                             // One has been drawn.
+int DSPGetRepeated(void);                                                           // (Board) How often the display went round without a new one
 bool DSPGetSync(uint64_t *at,uint32_t *period);                                     // When its last frame began, and how long
                                                                                     // one is, in microseconds. false : not known
 APIX void DSPInitialise(void);                                                      // Start the display, all black.

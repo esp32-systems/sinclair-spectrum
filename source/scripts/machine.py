@@ -47,13 +47,14 @@ def RewindCommand(link,storage,words,args):
 def ScreenCommand(link,storage,words,args):
     for line in bytes.fromhex(link.Command("SCREEN")).decode("ascii").split("\n"): print(line.rstrip())
 
-@Command("frames [seconds]","how long the longest frame took, and why any weren't drawn (default : 10 seconds)",words = (0,1))
+@Command("frames [seconds]","how long the longest frame took, why any weren't drawn, how often the display showed one again, and the sound ran out (default : 10 seconds)",words = (0,1))
 def FramesCommand(link,storage,words,args):
     link.Command("FRAMES")
     time.sleep(float(words[0]) if words else 10)
-    longest,over,elsewhere,late,busy = [ int(v) for v in link.Command("FRAMES").split() ]
+    longest,over,elsewhere,late,busy,again,dry = [ int(v) for v in link.Command("FRAMES").split() ]
     print("The longest frame took core 0 {0}us, and {1} took longer than they should. {2}us was the longest spent on anything else".format(longest,over,elsewhere))
     print("{0} weren't drawn as it was late, and {1} as the last was still being drawn".format(late,busy))
+    print("The display showed one again {0} times. The sound ran out {1} times".format(again,dry))
 
 @Command("ports","print the model, the paging and ULA ports, the T-state in the frame, and the AY's registers")
 def PortsCommand(link,storage,words,args):

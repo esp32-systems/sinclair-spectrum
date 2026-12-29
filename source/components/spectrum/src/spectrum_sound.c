@@ -269,6 +269,10 @@ void KEEPINRAM(AUDEndFrame)(void) {
     heardTo -= zx.frame;countedTo -= zx.frame;
 }
 
+static int ranOut = 0;                                                              // How often there weren't enough samples
+
+int AUDGetRanOut(void) { return ranOut; }
+
 /**
  * @brief      Give the sound task some samples. If there aren't enough the last goes on, and it waits for a few, so that it isn't
  *             always running out.
@@ -279,7 +283,7 @@ void AUDFill(int16_t *to,int frames) {
     uint32_t ready = __atomic_load_n(&added,__ATOMIC_ACQUIRE) - taken;
     if (isWaiting && ready >= (uint32_t)frames + 1024) isWaiting = false;
     for (int i = 0;i < frames;i++) {
-        if (!isWaiting && ready == 0) isWaiting = true;
+        if (!isWaiting && ready == 0) { isWaiting = true;ranOut++; }
         if (!isWaiting) {
             last[0] = queue[taken % QUEUE_SIZE][0];last[1] = queue[taken % QUEUE_SIZE][1];
             __atomic_store_n(&taken,taken + 1,__ATOMIC_RELEASE);

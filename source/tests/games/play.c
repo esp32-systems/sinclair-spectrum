@@ -114,6 +114,7 @@ void HIDGetMouseStatus(int32_t *x,int32_t *y,int32_t *buttons) { *buttons = 0; }
 int32_t HIDGetMouseWheel(void) { return 0; }
 bool HIDGetMouseMovement(int32_t *x,int32_t *y) { return false; }
 bool DSPGetSync(uint64_t *at,uint32_t *period) { return false; }
+void DSPNewFrame(void) { }
 uint8_t *DSPRowBuffer(void) { return NULL; }
 void DSPRowOutput(uint8_t *row,int x,int width,int y,int rows) {}
 void DSPRowOutputSpans(uint8_t *row,const uint16_t *spans,int count,int y,int rows) {}

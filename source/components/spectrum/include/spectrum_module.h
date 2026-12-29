@@ -138,6 +138,7 @@ int AUDSelected(void);
 void AUDReset(void);
 void AUDEndFrame(void);
 void AUDFill(int16_t *stereo,int frames);
+int AUDGetRanOut(void);                                                             // How often there weren't enough samples
 int AUDGetStereo(void);
 void AUDSetStereo(int how);
 //      spectrum_tape.c

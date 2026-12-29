@@ -20,6 +20,8 @@ static SDL_Surface *frameSurface = NULL;                                        
 void DSPSetRefresh(int hertz) { }                                                   // (The PC's own display is as it is.)
 int DSPGetRefresh(void) { return 60; }
 bool DSPGetSync(uint64_t *at,uint32_t *period) { return false; }
+void DSPNewFrame(void) { }
+int DSPGetRepeated(void) { return 0; }
 
 void DSPInitialise(void) {
     if (frameBuffer != NULL) return;

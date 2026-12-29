@@ -41,7 +41,8 @@
 //      JOYSTICK <bits>             1 up, 2 down, 4 left, 8 right, 16 fire
 //      SCREEN                      OK <text> : a line for each row, as well as it can be read
 //      PORTS                       OK <model> <FE> <7FFD> <1FFD> <locked> <T-states in the frame>, then the AY's 16 registers
-//      FRAMES                      OK <longest> <over> <elsewhere> <late> <not ready> : how frames have gone since the last one (ZXSTATISTICS)
+//      FRAMES                      OK <longest> <over> <elsewhere> <late> <not ready> <shown again> <sound ran out> : how frames have
+//                                  gone since the last one (ZXSTATISTICS). The display showed the one before again so often
 //      DISK <drive> [<name>]       OK <name> : what is in a drive (0 or 1, or 2 for the tape), or put one in,
 //                                  or - for none
 //      PAUSE, RESUME               Stop and start the machine
@@ -380,6 +381,10 @@ static void _Frames(void) {
     ZXSTATISTICS *s = ZXGetStatistics();
     _Reply("OK");
     _AddText(" %d",s->longest);_AddText(" %d",s->over);_AddText(" %d",s->elsewhere);_AddText(" %d",s->late);_AddText(" %d",s->notReady);
+    static int repeated = 0,ranOut = 0;
+    const int nowRepeated = DSPGetRepeated(),nowRanOut = AUDGetRanOut();
+    _AddText(" %d",nowRepeated - repeated);_AddText(" %d",nowRanOut - ranOut);
+    repeated = nowRepeated;ranOut = nowRanOut;
     s->longest = s->over = s->elsewhere = s->late = s->notReady = 0;
 }
 

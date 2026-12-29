@@ -111,6 +111,7 @@ bool ZXUpdate(void) {
     #endif
     if (draw) { lastDrawn = now;statistics.drawn++; }
     ZXRunFrame(draw);
+    if (draw) DSPNewFrame();
     if (_IsLoading()) STGLoading();                                                  // Flash the LED
     statistics.frames++;
     const int taken = COMClockMicroseconds() - now;
