@@ -36,6 +36,7 @@ APIX uint8_t KBDGetKey(void);
 APIX bool KBDIsKeyAvailable(void);
 APIX bool KBDIsKeyDown(uint8_t key);
 APIX bool KBDIsUSBKeyDown(uint8_t usbCode);
+APIX uint8_t KBDGetPresses(uint8_t usbCode);
 //
 //      Called for every key that goes down or up, modifiers ($E0-$E7) too.
 //

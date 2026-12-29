@@ -10,8 +10,9 @@
 // *******************************************************************************************
 //
 //      Running, the Z80 runs at full speed, with the breakpoint and the step over address
-//      in z80.breakAddress[] : it stops before running either. Scroll Lock is checked between
-//      calls of Z80Execute() (a scanline's worth). Stopped, Z80Execute() waits here
+//      in z80.breakAddress[] : it stops before running either. Scroll Lock is checked at each
+//      call of Z80Execute(). Keys are known by how often each has been pressed, not by whether
+//      it is down now, so a quick tap between two looks isn't missed. Stopped, Z80Execute() waits here
 //      (keeping the display, USB and keys going) until it is told to step or run.
 //
 //          Scroll Lock Stop (running), and show the debugger ; stopped, run
@@ -35,11 +36,6 @@
 #include "z80_debugger.h"
 #include "debugger_local.h"
 
-#define KEY_CALLS   (64)                                                            // Running, the keys are checked every so many
-                                                                                    // calls : a few times a frame.
-
-static int callsLeft = 0;
-
 DEBUGGERSTATE dbg = {
     .running = true,
     .page = -1,
@@ -58,7 +54,7 @@ static bool startStopped = false,started = false;
 static bool stepRequest = false,resetRequest = false,runRequest = false;
 static bool runOnRelease = false;                                                   // Run when the key that asked is up.
 static uint32_t lastKeyCheck,lastDraw;
-static bool wasDown[256];
+static uint8_t used[256];                                                           // Of each key's presses (KBDGetPresses()), those acted on.
 
 /**
  * @brief      The machine's part : reading memory, its own lines, and resetting it.
@@ -118,6 +114,13 @@ static void _Redraw(void) {
 }
 
 /**
+ * @brief      Take no notice of keys pressed before now.
+ */
+void DBGIgnoreKeys(void) {
+    for (int i = 0;i < 256;i++) used[i] = KBDGetPresses(i);
+}
+
+/**
  * @brief      Stop : sound off, the screen showing the PC.
  */
 static void _Stop(void) {
@@ -127,7 +130,7 @@ static void _Stop(void) {
     dbg.codeAddress = z80.pc;
     DBGPlatformSound(false);
     dbg.showing = true;
-    for (int i = 0;i < 256;i++) wasDown[i] = KBDIsUSBKeyDown(i);                    // (Scroll Lock is.)
+    DBGIgnoreKeys();                                                                // (They were the program's, or stopped it.)
     _Redraw();
 }
 
@@ -185,57 +188,61 @@ static const uint8_t hexKeys[16] = {
 };
 
 /**
- * @brief      Check the keys (at most once a millisecond), acting on those that have gone
- *             down.
+ * @brief      Has a key been pressed since it was last asked about ? Each press is given once. If there were two, the
+ *             second is given next time.
+ */
+static bool _WasPressed(uint8_t code) {
+    if (KBDGetPresses(code) == used[code]) return false;
+    used[code]++;
+    return true;
+}
+
+/**
+ * @brief      Stopped, check the keys (at most once a millisecond), acting on those pressed.
  */
 static void _Keys(void) {
     uint32_t now = COMClock();
     if (now == lastKeyCheck) return;
     lastKeyCheck = now;
-    bool keys[256];
-    for (int i = 0;i < 256;i++) keys[i] = KBDIsUSBKeyDown(i);
-    #define PRESSED(k)  (keys[k] && !wasDown[k])
+    bool keys[256],pressed[256];
+    for (int i = 0;i < 256;i++) { pressed[i] = _WasPressed(i);keys[i] = KBDIsUSBKeyDown(i); }
+    #define PRESSED(k)  (pressed[k])
     bool changed = false;
-    if (dbg.running) {
-        if (PRESSED(KEY_SCROLLLOCK)) _Stop();
-    } else {
-        if (PRESSED(KEY_F1)) resetRequest = true;
-        for (int i = 0;i < 16;i++) {                                                // Hex digits into the code address,
-            if (PRESSED(hexKeys[i])) {                                              // with SHIFT or CTRL the data address.
-                bool data = KBDIsKeyDown(KBD_MODIFIER);
-                uint16_t *a = data ? &dbg.dataAddress : &dbg.codeAddress;
-                *a = (uint16_t)((*a << 4) | i);
-                changed = true;
-            }
-        }
-        if (PRESSED(KEY_F3) && pageRead != NULL) {
-            dbg.page = (dbg.page < 0) ? pageShown : -1;changed = true;
-        }
-        if (dbg.page >= 0 && (PRESSED(KEY_F4) || PRESSED(KEY_F6))) {
-            pageShown = dbg.page = (dbg.page + (PRESSED(KEY_F6) ? 1 : pageCount - 1)) % pageCount;changed = true;
-        }
-        if (PRESSED(KEY_F2)) { dbg.codeAddress = z80.pc;changed = true; }
-        if (PRESSED(KEY_F5) || PRESSED(KEY_ESC) || PRESSED(KEY_SCROLLLOCK)) runOnRelease = true;
-        if (runOnRelease && !keys[KEY_F5] && !keys[KEY_ESC] && !keys[KEY_SCROLLLOCK]) {
-            runOnRelease = false;runRequest = true;                                 // Run once the key is up, so the
-        }                                                                           // program doesn't see it.
-        if (PRESSED(KEY_F7)) stepRequest = true;
-        if (PRESSED(KEY_F8)) {
-            dbg.stepBreakpoint = DBGStepOverAddress(z80.pc);
-            if (dbg.stepBreakpoint < 0) stepRequest = true; else runRequest = true;
-        }
-        if (PRESSED(KEY_F9)) {
-            dbg.breakpoint = (dbg.breakpoint == dbg.codeAddress) ? -1 : dbg.codeAddress;
+    if (PRESSED(KEY_F1)) resetRequest = true;
+    for (int i = 0;i < 16;i++) {                                                    // Hex digits into the code address,
+        if (PRESSED(hexKeys[i])) {                                                  // with SHIFT or CTRL the data address.
+            bool data = KBDIsKeyDown(KBD_MODIFIER);
+            uint16_t *a = data ? &dbg.dataAddress : &dbg.codeAddress;
+            *a = (uint16_t)((*a << 4) | i);
             changed = true;
         }
-        if (PRESSED(KEY_UP) || PRESSED(KEY_DOWN)) {                                 // The memory, a screen up or down.
-            dbg.dataAddress = (dbg.dataAddress + (PRESSED(KEY_UP) ? -0x40 : 0x40)) & 0xFFFF;
-            changed = true;
-        }
-        bool showing = !keys[KEY_TAB];                                              // TAB held : the display.
-        if (showing != dbg.showing) { dbg.showing = showing;changed = true; }
     }
-    for (int i = 0;i < 256;i++) wasDown[i] = keys[i];
+    if (PRESSED(KEY_F3) && pageRead != NULL) {
+        dbg.page = (dbg.page < 0) ? pageShown : -1;changed = true;
+    }
+    if (dbg.page >= 0 && (PRESSED(KEY_F4) || PRESSED(KEY_F6))) {
+        pageShown = dbg.page = (dbg.page + (PRESSED(KEY_F6) ? 1 : pageCount - 1)) % pageCount;changed = true;
+    }
+    if (PRESSED(KEY_F2)) { dbg.codeAddress = z80.pc;changed = true; }
+    if (PRESSED(KEY_F5) || PRESSED(KEY_ESC) || PRESSED(KEY_SCROLLLOCK)) runOnRelease = true;
+    if (runOnRelease && !keys[KEY_F5] && !keys[KEY_ESC] && !keys[KEY_SCROLLLOCK]) {
+        runOnRelease = false;runRequest = true;                                     // Run once the key is up, so the
+    }                                                                               // program doesn't see it.
+    if (PRESSED(KEY_F7)) stepRequest = true;
+    if (PRESSED(KEY_F8)) {
+        dbg.stepBreakpoint = DBGStepOverAddress(z80.pc);
+        if (dbg.stepBreakpoint < 0) stepRequest = true; else runRequest = true;
+    }
+    if (PRESSED(KEY_F9)) {
+        dbg.breakpoint = (dbg.breakpoint == dbg.codeAddress) ? -1 : dbg.codeAddress;
+        changed = true;
+    }
+    if (PRESSED(KEY_UP) || PRESSED(KEY_DOWN)) {                                     // The memory, a screen up or down.
+        dbg.dataAddress = (dbg.dataAddress + (PRESSED(KEY_UP) ? -0x40 : 0x40)) & 0xFFFF;
+        changed = true;
+    }
+    bool showing = !keys[KEY_TAB];                                                  // TAB held : the display.
+    if (showing != dbg.showing) { dbg.showing = showing;changed = true; }
     if (changed) _Redraw();
 }
 
@@ -260,7 +267,7 @@ static int __attribute__((noinline)) _Execute(int cycles) {
         _SetBreaks(true);
         if (startStopped) _Stop();
     }
-    if (callsLeft < 0 || !dbg.running) { callsLeft = KEY_CALLS;_Keys(); }
+    if (dbg.running && _WasPressed(KEY_SCROLLLOCK)) _Stop();
     int done = 0;
     while (true) {
         if (resetRequest) {                                                         // F1
@@ -298,9 +305,9 @@ static int __attribute__((noinline)) _Execute(int cycles) {
 
 /**
  * @brief      Z80Execute(), under the debugger. Nearly always there is nothing for it to do : it is
- *             running, and it isn't time to look at the keys (all of them, so not at each line).
+ *             running, and Scroll Lock hasn't been pressed.
  */
 int DBGExecute(int cycles) {
-    if (--callsLeft < 0 || !dbg.running || z80.breakEnabled) return _Execute(cycles);
+    if (!dbg.running || z80.breakEnabled || KBDGetPresses(KEY_SCROLLLOCK) != used[KEY_SCROLLLOCK] || !started) return _Execute(cycles);
     return Z80ExecuteInstructions(cycles);
 }

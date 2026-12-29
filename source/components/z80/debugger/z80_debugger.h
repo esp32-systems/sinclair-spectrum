@@ -31,6 +31,7 @@ void DBGSetMachine(uint8_t (*peek)(uint16_t address),DBGINFOFUNCTION info,void (
 void DBGSetPages(uint8_t (*read)(int page,uint16_t offset),int pages,int first);     // Memory the Z80 may not see (F3)
 void DBGSetIdle(void (*function)(void));                                            // Called all the time while stopped
 void DBGStartStopped(void);                                                         // Start in the debugger (-debug)
+void DBGIgnoreKeys(void);                                                           // Take no notice of keys pressed before now
 int DBGExecute(int cycles);                                                         // Z80Execute(), under the debugger
 void DBGNewFrame(void);                                                             // The machine : a frame begins (CY counts from it)
 bool DBGIsShowing(void);                                                            // The debugger's screen is on the display.

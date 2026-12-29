@@ -32,6 +32,9 @@
 #include "sound_module.h"
 #include "storage_module.h"
 #include "usb_keycodes.h"
+#ifdef CPU_DEBUGGER
+#include "z80_debugger.h"
+#endif
 #ifndef RUNTIME
 #include "esp_system.h"
 #endif
@@ -461,6 +464,9 @@ static void _Close(void) {
     if (settingsChanged && !SETSave()) LOG("Can't save the settings");
     settingsChanged = false;
     ZXPause(wasPaused);SNDMute(wasPaused);
+    #ifdef CPU_DEBUGGER
+    DBGIgnoreKeys();                                                                // (Those were the menu's.)
+    #endif
     if (DSPGetFrameBuffer() != NULL) {                                              // (The picture may not cover it.)
         DSPFillRect(BOX_X,BOX_Y,BOX_WIDTH,BOX_HEIGHT,0);
         DSPFlush(BOX_Y,BOX_HEIGHT);

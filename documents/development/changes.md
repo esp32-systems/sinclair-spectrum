@@ -6,6 +6,7 @@ Nothing has been released yet.
 
 The first that works : the 16K, 48K, 128K, +2, +2A and +3, each with its own timing, with tapes, snapshots, disks, sound, joysticks, the mouse and the printer. The ROMs are built in.
 
+- **A quick tap of Scroll Lock always stops it for the debugger.** It looked at the key only about every 0.65 seconds, so a tap was seen only if the key happened to be down then. Now each press is counted as the keyboard says it. So are the debugger's own keys. Print Screen, Ctrl-Escape and Ctrl-F12 were always right.
 - **The picture is drawn in three buffers in turn** on the board, so a frame is never seen half drawn.
 - "Display", in the board's menu, makes it 50Hz or 60Hz. 60Hz is usual, and 50Hz has to be kept with RETURN within 15 seconds. (Both are from the C64's.)
 - With "Fast", tapes and disks don't wait. The ROM's own blocks go straight into the memory, and any other loader that counts, protected or not, has its waiting passed over, with the time it would have taken kept. "Real" is as it was.

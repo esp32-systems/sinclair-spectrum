@@ -3,7 +3,7 @@
 # *******************************************************************************************
 #
 #       Name :      machine.py
-#       Purpose :   Tests the machines : BASIC on each, every key, joysticks, sound, the printer, and the paging's lock.
+#       Purpose :   Tests the machines : BASIC on each, every key, joysticks, sound, the printer, the paging's lock, and quick taps of the emulator's keys.
 #       Date :      29th December 2026
 #       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 #
@@ -156,4 +156,46 @@ with tempfile.TemporaryDirectory() as card:
             if m.Read()[:8] != bytes(expected): wrong.append((key,m.Read().hex()))
         Check("The " + name + " joystick",not wrong,wrong)
         m.Close()
+#       The emulator's own keys, each down and up again within one frame, so that nobody sees it held.
+with tempfile.TemporaryDirectory() as card:
+    m = Machine(card)
+    link = m.link
+    def Tap(*codes,modifiers = 0):                                                  # All sent at once
+        words = [ word for code in codes for word in ("KEYS {0:X} {1:02X}".format(modifiers,code),"KEYS 0") ]
+        link._Send(("\n".join(words) + "\n").encode())
+        for word in words: link._ReadLine(5)
+    def Count(): return int(link.Command("STATUS").split()[2],16)
+    def IsStopped():
+        time.sleep(0.05)
+        before = Count()
+        time.sleep(0.1)
+        return Count() == before
+    def PC(): return int(link.Command("REGS").split()[7],16)
+    SCROLL,PRINT,ESCAPE,F5,F7,F12,M = 0x47,0x46,0x29,0x3E,0x40,0x45,0x10
+    link.Command("SPEED","1");link.Command("RESUME")
+    wrong = [] if not IsStopped() else [ "at the start" ]
+    for i in range(10):
+        time.sleep(0.007 * i)
+        Tap(SCROLL)
+        if not IsStopped(): wrong.append("stop {0}".format(i))
+        Tap((SCROLL,F5,ESCAPE)[i % 3])
+        if IsStopped(): wrong.append("run {0}".format(i));Tap(F5)
+    Check("Quick taps of Scroll Lock stop it, and run it",not wrong,wrong)
+    Tap(M);Tap(SCROLL);time.sleep(0.05)
+    link.Command("POKE","C000","F3" + "00" * 20);link.Command("SETREG","PC","C000")
+    Tap(*[ F7 ] * 9);time.sleep(0.3)
+    Check("Nine quick taps of F7 are nine steps",PC() == 0xC009,hex(PC()))
+    link.Command("SETREG","PC","8000")
+    Tap(F5)
+    Tap(PRINT)
+    isOpen = IsStopped()
+    Tap(SCROLL);Tap(PRINT)
+    Check("A quick tap of Print Screen opens the menu and another closes it, and Scroll Lock in it does nothing",isOpen and not IsStopped())
+    Tap(F12,modifiers = 1);time.sleep(0.05)
+    isTurbo = link.Command("TURBO")
+    Tap(F12,modifiers = 1);time.sleep(0.05)
+    Check("Quick taps of Ctrl-F12",(int(isTurbo),int(link.Command("TURBO"))) == (1,0),isTurbo)
+    Tap(ESCAPE,modifiers = 1);time.sleep(0.05)
+    Check("A quick tap of Ctrl-Escape restarts it",PC() < 0x4000,hex(PC()))
+    m.Close()
 sys.exit(failed != 0)

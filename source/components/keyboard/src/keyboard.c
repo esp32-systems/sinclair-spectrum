@@ -43,6 +43,7 @@ static uint8_t queue[QUEUESIZE];                                                
 static uint8_t queueHead,queueTail;
 
 static bool usbDown[256];                                                           // Each USB code, modifiers as $E0-$E7.
+static volatile uint8_t presses[256];                                               // How often each has gone down, going round.
 static bool keyDown[128];                                                           // Each key, by its unshifted character.
 static uint8_t modifiers;                                                           // Modifier byte of the last report.
 
@@ -116,6 +117,7 @@ static void _KBDProcessReport(USBREPORT *r) {
         uint8_t code = r->data[j];
         if (code < KEY_A) continue;                                                 // None, or rollover error.
         usbDown[code] = true;
+        if (!wasDown[code]) presses[code]++;
         uint8_t c = _KBDCharacter(code,false);
         if (c != 0) keyDown[c] = true;
         if (!wasDown[code] && _KBDQueueKey(code)) {                                 // Newly pressed : it repeats now.
@@ -215,6 +217,18 @@ bool KBDIsKeyDown(uint8_t key) {
  */
 bool KBDIsUSBKeyDown(uint8_t usbCode) {
     return usbDown[usbCode];
+}
+
+/**
+ * @brief      How often a key has gone down, by its USB code (not modifiers). It is counted as the keyboard's reports come,
+ *             so a key that is down and up again between two looks is still seen. KBDIsUSBKeyDown() misses that one.
+ *
+ * @param[in]  usbCode  USB key code
+ *
+ * @return     The count, which goes from 255 to 0. One that differs from last time's is a press.
+ */
+uint8_t KBDGetPresses(uint8_t usbCode) {
+    return presses[usbCode];
 }
 
 void KBDSetKeyHandler(KBDKEYHANDLER handler) { keyHandler = handler; }
