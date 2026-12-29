@@ -113,7 +113,7 @@ class Machine:                                                                  
         self.process.terminate()
         self.process.wait()
 
-STICKS = { "sinclair 1":"67980","sinclair 2":"12435","cursor":"58670" }              # Left, right, up, down, fire
+STICKS = { "sinclair 1":"67980","sinclair 2":"12435","cursor":"58760" }              # Left, right, up, down, fire
 with tempfile.TemporaryDirectory() as card:
     m = Machine(card)
     link,Frames,Read = m.link,m.Frames,m.Read

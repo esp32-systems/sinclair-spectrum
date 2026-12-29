@@ -7,7 +7,7 @@ All on the PC, on 29th December 2026. **Nothing has been tried on the board yet.
 | | |
 | --- | --- |
 | All six | `PRINT 6*7`, typed : from the menu to BASIC on those that have one |
-| 48K | `BEEP 2,9` is 440Hz. All 40 keys, and the Kempston joystick |
+| 48K | `BEEP 2,9` is 440Hz. All 40 keys, and each kind of joystick |
 | 128K, +2, +2A, +3 | `BEEP 2,9` is 446Hz : their clock is quicker, and the ROM is the same. `PLAY` an A is 440Hz on the 128K and +3, in mono and stereo |
 | +3 | `LPRINT`. Its BASIC formats a disk, saves a program and a screen, copies to B: and to M:, and loads again, with standard and extended `.dsk` files, and with "Real" and "Fast". A disk that was made here starts by itself, and finds the right banks in all four RAM modes |
 
@@ -42,8 +42,8 @@ A picture with stripes in the border, and with attributes changed on every line,
 | | |
 | --- | --- |
 | GLAZX | Played on the 48K, on the 128K with a Kempston and on the +2A with a Sinclair joystick |
-| Misifu Remeow | Its menu, music and first screen on the 128K, and played with the keys. It is for the 128K : on a 48K it stays at its title picture |
-| Falling Blocks | Played on the 48K and +3 |
+| Misifu Remeow | Played on the 128K with a Kempston, with its music. It is for the 128K : on a 48K it stays at its title picture |
+| Falling Blocks | Played on the 48K, +2 and +3 |
 | Desolate | From its `.zip`, on the 48K : its menu, the story, and into the first room |
 | Znake | Played on the 16K with a Kempston |
 | The Lighthouse of Doom | On the +2 : it answers what is typed |
@@ -53,4 +53,4 @@ A picture with stripes in the border, and with attributes changed on every line,
 - The menu : choosing a tape, changing the model and the circuit board, and the settings file.
 - The debugger : the code, registers, single steps, and stopping.
 - Windows, with Wine : `PRINT 6*7` on the +3, and GLAZX's menu on the 128K, whose picture was the same to the last dot.
-- The mouse hasn't been tried with a program. Joystick 2 and the Cursor kind haven't either.
+- The mouse hasn't been tried with a program. Nor has a second joystick, nor any USB gamepad.
