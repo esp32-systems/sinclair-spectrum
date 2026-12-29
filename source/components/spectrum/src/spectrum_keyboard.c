@@ -99,6 +99,7 @@ uint8_t KEEPINRAM(KEYRead)(uint8_t rows) {
 #define TYPE_SIZE       (1024)                                                      // The most that can be waiting
 #define TYPE_DOWN       (4)                                                         // Frames a key is held for,
 #define TYPE_FRAMES     (8)                                                         // of these for each
+#define TYPE_SLOW       (40)
 
 static char typing[TYPE_SIZE];
 static int typeStart = 0,typeLength = 0,typeFrame = 0;
@@ -124,11 +125,13 @@ static void _TypeKey(char c,bool isDown) {
     KEYAgain();
 }
 
+static bool isFirst = true;                                                         // Of a line
+
 /**
  * @brief      Type some text, after any that is waiting. What there is no room for is lost.
  */
 void KEYType(const char *text) {
-    if (typeStart == typeLength) typeStart = typeLength = 0;
+    if (typeStart == typeLength) { typeStart = typeLength = 0;isFirst = true; }
     while (*text != '\0' && typeLength < TYPE_SIZE) typing[typeLength++] = *text++;
 }
 
@@ -138,5 +141,9 @@ void KEYUpdate(void) {
     if (typeStart == typeLength) return;
     if (typeFrame == 0) _TypeKey(typing[typeStart],true);
     if (typeFrame == TYPE_DOWN) _TypeKey(typing[typeStart],false);
-    if (++typeFrame == TYPE_FRAMES) { typeFrame = 0;typeStart++; }
+    const uint8_t key = typing[typeStart];
+    const bool isSlow = (zx.type->has & HAS_128) && (key == '\n' || isFirst);       // The 128's editor draws the screen again after these
+    if (++typeFrame < (isSlow ? TYPE_SLOW : TYPE_FRAMES)) return;
+    typeFrame = 0;typeStart++;
+    isFirst = key == '\n';
 }
