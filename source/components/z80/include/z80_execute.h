@@ -24,7 +24,7 @@
 //      ports, each part of an instruction adds its own. Then the machine also defines these, time being the T-states run so far :
 //
 //          Z80_CONTEND(time,a)         The wait before memory is used
-//          Z80_CONTEND_IDLE(time,a)    and before each T-state that the Z80 is busy for, with that address on its bus
+//          Z80_CONTEND_IDLE(time,a,t)  and all those in t T-states that the Z80 is busy for, with that address on its bus
 //          Z80_CONTEND_PORT(time,p)    The wait before a port is used,
 //          Z80_CONTEND_PORT_2(time,p)  and in the last three T-states of using it
 //          Z80_IS_CONTENDED(a)         false if there never is one there now
@@ -89,8 +89,8 @@ typedef struct {
 
 #define cycles          (s->count)
 #ifdef Z80_CONTEND
-#define WAIT(a,t)       { cycles += Z80_CONTEND(cycles,a) + (t); }
-#define IDLE(a,t)       { const uint16_t _a = (a);for (int _i = 0;_i < (t);_i++) cycles += Z80_CONTEND_IDLE(cycles,_a) + 1; }
+#define WAIT(a,t)       { const uint16_t _a = (a);if (Z80_IS_CONTENDED(_a)) cycles += Z80_CONTEND(cycles,_a);cycles += (t); }
+#define IDLE(a,t)       Z_IDLE(s,a,t)
 #define DONE(t)         { }
 #define EXTRA(t)        { }
 #define TIMED(t)        (0)
@@ -105,6 +105,11 @@ typedef struct {
 #define KEEP            s->q = 0
 
 #define INLINE static inline __attribute__((always_inline))
+#ifdef Z80_CONTEND
+#define ACCESS(type,name) static type __attribute__((noinline)) KEEPINRAM(name)    // With its waits, each is too big to be in every
+#else                                                                               // instruction, and quick enough as it is.
+#define ACCESS(type,name) INLINE type name
+#endif
 
 #define FETCH(...)       Z_FETCH(s,##__VA_ARGS__)
 #define OPCODE(...)      Z_OPCODE(s,##__VA_ARGS__)
@@ -166,31 +171,35 @@ typedef struct {
 #define _INBlock(...)    Z__INBlock(s,##__VA_ARGS__)
 #define _OUTBlock(...)   Z__OUTBlock(s,##__VA_ARGS__)
 
-INLINE uint8_t Z_FETCH(Z80LOCAL *s,uint16_t a) { WAIT(a,3);return Z80_FETCH(a); }
-INLINE uint8_t Z_OPCODE(Z80LOCAL *s,uint16_t a) { WAIT(a,4);return Z80_FETCH(a); }
-INLINE uint8_t Z_READ(Z80LOCAL *s,uint16_t a) { WAIT(a,3);return Z80_READ(a); }
 #ifdef Z80_CONTEND
-INLINE void Z_WRITE(Z80LOCAL *s,uint16_t a,uint8_t d) { WAIT(a,3);z80.elapsed = cycles;Z80_WRITE(a,d); }
+ACCESS(void,Z_IDLE)(Z80LOCAL *s,uint16_t a,int t) { if (Z80_IS_CONTENDED(a)) cycles += Z80_CONTEND_IDLE(cycles,a,t);cycles += t; }
+#endif
+
+INLINE uint8_t Z_FETCH(Z80LOCAL *s,uint16_t a) { WAIT(a,3);return Z80_FETCH(a); }
+ACCESS(uint8_t,Z_OPCODE)(Z80LOCAL *s,uint16_t a) { WAIT(a,4);return Z80_FETCH(a); }
+ACCESS(uint8_t,Z_READ)(Z80LOCAL *s,uint16_t a) { WAIT(a,3);return Z80_READ(a); }
+#ifdef Z80_CONTEND
+ACCESS(void,Z_WRITE)(Z80LOCAL *s,uint16_t a,uint8_t d) { WAIT(a,3);z80.elapsed = cycles;Z80_WRITE(a,d); }
 #else
-INLINE void Z_WRITE(Z80LOCAL *s,uint16_t a,uint8_t d) { Z80_WRITE(a,d); }
+ACCESS(void,Z_WRITE)(Z80LOCAL *s,uint16_t a,uint8_t d) { Z80_WRITE(a,d); }
 #endif
 
 INLINE void Z_JUMP(Z80LOCAL *s,uint16_t pc) { s->pc = pc; }
 INLINE void Z_JUMPBY(Z80LOCAL *s,int d) { s->pc += d; }
-INLINE uint8_t Z_IMM(Z80LOCAL *s) { return FETCH(s->pc++); }
-INLINE uint16_t Z_IMM16(Z80LOCAL *s) { uint16_t v = FETCH(s->pc);v |= FETCH((uint16_t)(s->pc + 1)) << 8;s->pc += 2;return v; }
+ACCESS(uint8_t,Z_IMM)(Z80LOCAL *s) { return FETCH(s->pc++); }
+ACCESS(uint16_t,Z_IMM16)(Z80LOCAL *s) { uint16_t v = FETCH(s->pc);v |= FETCH((uint16_t)(s->pc + 1)) << 8;s->pc += 2;return v; }
 #define JUMP(a)         Z_JUMP(s,a)
 #define JUMPBY(d)       Z_JUMPBY(s,d)
 #define IMM()           Z_IMM(s)
 #define IMM16()         Z_IMM16(s)
 
-INLINE uint16_t Z_READ16(Z80LOCAL *s,uint16_t a) { uint16_t v = READ(a);return v | (READ((uint16_t)(a + 1)) << 8); }
-INLINE void Z_WRITE16(Z80LOCAL *s,uint16_t a,uint16_t d) { WRITE(a,d & 0xFF);WRITE((uint16_t)(a + 1),d >> 8); }
+ACCESS(uint16_t,Z_READ16)(Z80LOCAL *s,uint16_t a) { uint16_t v = READ(a);return v | (READ((uint16_t)(a + 1)) << 8); }
+ACCESS(void,Z_WRITE16)(Z80LOCAL *s,uint16_t a,uint16_t d) { WRITE(a,d & 0xFF);WRITE((uint16_t)(a + 1),d >> 8); }
 INLINE void Z__Attention(Z80LOCAL *s) { if (z80.irq | z80.nmi | z80.stop) s->limit = 0; }
 
 #ifdef Z80_CONTEND
 
-INLINE uint8_t Z_INPORT(Z80LOCAL *s,uint16_t p) {
+ACCESS(uint8_t,Z_INPORT)(Z80LOCAL *s,uint16_t p) {
     cycles += Z80_CONTEND_PORT(cycles,p) + 1;
     cycles += Z80_CONTEND_PORT_2(cycles,p) + 2;
     z80.elapsed = cycles++;
@@ -198,7 +207,7 @@ INLINE uint8_t Z_INPORT(Z80LOCAL *s,uint16_t p) {
     _Attention();                                                                   // It might have asked for an interrupt.
     return d;
 }
-INLINE void Z_OUTPORT(Z80LOCAL *s,uint16_t p,uint8_t d) {
+ACCESS(void,Z_OUTPORT)(Z80LOCAL *s,uint16_t p,uint8_t d) {
     cycles += Z80_CONTEND_PORT(cycles,p) + 1;
     z80.elapsed = cycles;
     Z80_OUT(p,d);
@@ -208,13 +217,13 @@ INLINE void Z_OUTPORT(Z80LOCAL *s,uint16_t p,uint8_t d) {
 
 #else
 
-INLINE uint8_t Z_INPORT(Z80LOCAL *s,uint16_t p) {
+ACCESS(uint8_t,Z_INPORT)(Z80LOCAL *s,uint16_t p) {
     z80.elapsed = cycles;
     uint8_t d = Z80_IN(p);
     _Attention();
     return d;
 }
-INLINE void Z_OUTPORT(Z80LOCAL *s,uint16_t p,uint8_t d) { z80.elapsed = cycles;Z80_OUT(p,d);_Attention(); }
+ACCESS(void,Z_OUTPORT)(Z80LOCAL *s,uint16_t p,uint8_t d) { z80.elapsed = cycles;Z80_OUT(p,d);_Attention(); }
 
 #endif
 
@@ -493,7 +502,11 @@ INLINE void Z__OUTBlock(Z80LOCAL *s,int dir,bool repeat) {
 //      guesses where a jump goes by where it is, so it is right more often than with one for all.
 //
 #define OP(n)   op_##n: case n:
+#ifdef Z80_CONTEND
+#define NEXT    goto next                                                           // (With its wait, this would be too big for each.)
+#else
 #define NEXT    { if (cycles >= s->limit) goto stopped; s->r++;opcode = OPCODE(PC++);goto *where[opcode]; }
+#endif
 
 // *******************************************************************************************
 //
@@ -623,8 +636,13 @@ int Z80_NAME(int cyclesWanted) {
                     break;
                 }
             }
+            #ifdef Z80_CONTEND
+            next: ;
+            #endif
         } while (cycles < s->limit);
+        #ifndef Z80_CONTEND
         stopped: ;
+        #endif
     }
     z80.pc = PC;z80.af.b.h = A;z80.af.b.l = F;z80.r = s->r;z80.q = s->q;
     z80.totalCycles += cycles;

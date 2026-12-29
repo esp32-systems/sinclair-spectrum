@@ -40,6 +40,7 @@ ZXSTATE zx;
 uint8_t *zxRead[4],*zxWrite[4];
 bool zxIsShown[4];
 static bool isContended[4];
+static unsigned reciprocal;                                                         // 2^24 over the length of a line, rounded up
 static uint8_t *nothing,*nowhere;                                                   // Reads as $FF ; writes are lost
 static int nextModel = MODEL_48K;
 static int at = 0;                                                                  // Where the Z80 started, in this frame
@@ -153,8 +154,8 @@ uint8_t KEEPINRAM(ZXIn)(uint16_t port) {
     if (has & HAS_PLUS3) {
         if ((port & 0xC002) == 0x8000) return AUDRead();
         if ((has & HAS_DISKS) && (port & 0xE002) == 0x2000) return FDCRead(&zx.fdc,(port >> 12) & 1,ZXMicroseconds());
-        if ((port & 0xF002) == 0 && !(port & 1)) return 0xFE;                       // The printer isn't busy
-        return _Floating(port,time);
+        const uint8_t data = _Floating(port,time);                                  // Bit 0 is the printer's, if it is busy. A program in
+        return ((port & 0xF002) == 0 && z80.pc < ZX_BANK) ? data & 0xFE : data;     // RAM wants the bus, as with none : only the ROM sees one.
     }
     const uint8_t data = _Floating(port,time);
     if ((has & HAS_128) && (port & 0x8002) == 0) _Write7FFD(data,time);             // (It can't tell that this isn't a write.)
@@ -190,15 +191,19 @@ void KEEPINRAM(ZXOut)(uint16_t port,uint8_t data) {
  *
  * @param[in]  time  In the frame
  */
-static inline __attribute__((always_inline)) int _Wait(int time) {
+static int KEEPINRAM(_Wait)(int time) {
     const unsigned t = time - zx.type->contended;
     if (t >= (unsigned)(PICTURE_LINES * zx.type->line)) return 0;
-    const unsigned x = t % (unsigned)zx.type->line;
+    const unsigned x = t - ((t * reciprocal) >> 24) * zx.type->line;                // (A division is slow on the board.)
     return (x < FETCHING) ? zx.type->waits[x & 7] : 0;
 }
 
-static inline int _WaitMemory(int time,uint16_t a) { return isContended[a / ZX_BANK] ? _Wait(at + time) : 0; }
-static inline int _WaitIdle(int time,uint16_t a) { return (isContended[a / ZX_BANK] && !(zx.type->has & HAS_PLUS3)) ? _Wait(at + time) : 0; }
+static int KEEPINRAM(_WaitIdle)(int time,int count) {
+    int waits = 0;
+    if (zx.type->has & HAS_PLUS3) return 0;
+    for (int i = 0;i < count;i++) waits += _Wait(time + waits + i);
+    return waits;
+}
 
 /**
  * @brief      The last three T-states of using a port. If it is one of the ULA's it waits once, and if only its address looks like the
@@ -225,9 +230,9 @@ static inline void _WriteMemory(uint16_t a,uint8_t d) {
 #define Z80_IN(p)               ZXIn(p)
 #define Z80_OUT(p,d)            ZXOut(p,d)
 #define Z80_ACKNOWLEDGE()       (0xFF)
-#define Z80_CONTEND(t,a)        _WaitMemory(t,a)
-#define Z80_CONTEND_IDLE(t,a)   _WaitIdle(t,a)
-#define Z80_CONTEND_PORT(t,p)   _WaitIdle(t,p)
+#define Z80_CONTEND(t,a)        _Wait(at + (t))
+#define Z80_CONTEND_IDLE(t,a,n) _WaitIdle(at + (t),n)
+#define Z80_CONTEND_PORT(t,p)   (isContended[(p) / ZX_BANK] ? _WaitIdle(at + (t),1) : 0)
 #define Z80_CONTEND_PORT_2(t,p) _WaitPort(t,p)
 #define Z80_IS_CONTENDED(a)     (isContended[(a) / ZX_BANK])
 #define Z80_NAME                KEEPINRAM(_Execute)
@@ -296,7 +301,7 @@ void ZXSetFrameTime(int time) { at = (time >= 0 && time < zx.frame) ? time : 0; 
  * @brief      The debugger's four lines about the machine.
  */
 static void _Information(int line,char *buffer) {
-    static const char *format[4] = { "TIME\t%d\tLINE\t%d","7FFD\t%02X\t1FFD\t%02X","FE\t%02X\tLOCK\t%d","AY\t%02X\tTAPE\t%d%%" };
+    static const char *format[4] = { "T\t%d\tLN\t%d","7FF\t%02X\t1FF\t%02X","FE\t%02X\tLK\t%d","AY\t%02X\tTP\t%d%%" };
     const int t = ZXTime();
     const int values[4][2] = { { t,t / zx.type->line },{ zx.p7FFD,zx.p1FFD },{ zx.pFE,zx.isLocked },{ AUDSelected(),TAPPercent() } };
     sprintf(buffer,format[line],values[line][0],values[line][1]);
@@ -342,7 +347,7 @@ void ZXPressReset(void) {
 }
 
 void ZXReset(void) {
-    zx.model = nextModel;zx.type = MODType(zx.model);
+    zx.model = nextModel;zx.type = MODType(zx.model);reciprocal = (1 << 24) / zx.type->line + 1;
     zx.frame = zx.type->line * zx.type->lines;zx.frames = 0;
     for (int i = 0;i < ZX_ROMS;i++) zx.rom[i] = (zx.type->roms[i] != NULL) ? MODROM(zx.type->roms[i]) : MODROM(zx.type->roms[0]);
     memset(zx.ram,0,ZX_BANKS * ZX_BANK);

@@ -31,6 +31,7 @@ void TestOut(uint16_t p,uint8_t d);
 //      in a file once.
 //
 static int _Wait(int time,uint16_t a) { if (isLogging) _Log("MC",time,a,-1);return 0; }
+static int _WaitIdle(int time,uint16_t a,int n) { for (int i = 0;i < n;i++) _Wait(time + i,a);return 0; }
 static int _WaitPort(int time,uint16_t p) { if (isLogging && (p & 0xC000) == 0x4000) _Log("PC",time,p,-1);return 0; }
 static int _WaitPort2(int time,uint16_t p) {
     const bool isHigh = (p & 0xC000) == 0x4000;
@@ -48,7 +49,7 @@ static void _Write(uint16_t a,uint8_t d) { if (isLogging) _Log("MW",z80.elapsed,
 #define Z80_ACKNOWLEDGE()       (0xFF)
 #define Z80_NAME        Exact
 #define Z80_CONTEND(t,a)        _Wait(t,a)
-#define Z80_CONTEND_IDLE(t,a)   _Wait(t,a)
+#define Z80_CONTEND_IDLE(t,a,n) _WaitIdle(t,a,n)
 #define Z80_CONTEND_PORT(t,p)   _WaitPort(t,p)
 #define Z80_CONTEND_PORT_2(t,p) _WaitPort2(t,p)
 #define Z80_IS_CONTENDED(a)     (true)

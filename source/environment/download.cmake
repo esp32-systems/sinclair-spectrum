@@ -9,7 +9,7 @@
 
 include_guard(GLOBAL)
 
-get_filename_component(MICROBEE_DOWNLOAD_DIR "${CMAKE_CURRENT_LIST_DIR}/../../build" ABSOLUTE)
+get_filename_component(SPECTRUM_DOWNLOAD_DIR "${CMAKE_CURRENT_LIST_DIR}/../../build" ABSOLUTE)
 
 #
 #       spectrum_download(<variable> <name> <url> <ref> [SUBMODULES <path>...])
@@ -23,7 +23,7 @@ get_filename_component(MICROBEE_DOWNLOAD_DIR "${CMAKE_CURRENT_LIST_DIR}/../../bu
 #
 function(spectrum_download variable name url ref)
     cmake_parse_arguments(ARG "" "" "SUBMODULES" ${ARGN})
-    set(dir "${MICROBEE_DOWNLOAD_DIR}/${name}-${ref}")
+    set(dir "${SPECTRUM_DOWNLOAD_DIR}/${name}-${ref}")
 
     if (NOT EXISTS "${dir}/.download-complete")
         find_package(Git REQUIRED)

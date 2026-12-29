@@ -8,6 +8,9 @@
 //
 // *******************************************************************************************
 // *******************************************************************************************
+//
+//      On the board it is in flash, read through the cache : there isn't the internal RAM for both. The other one has to be on time.
+//
 
 #include "common_module.h"
 #include "spectrum_module.h"
@@ -25,5 +28,5 @@ static inline void _WriteMemory(uint16_t a,uint8_t d) {
 #define Z80_IN(p)           ZXIn(p)
 #define Z80_OUT(p,d)        ZXOut(p,d)
 #define Z80_ACKNOWLEDGE()   (0xFF)
-#define Z80_NAME            KEEPINRAM(ZXTurboExecute)
+#define Z80_NAME            ZXTurboExecute
 #include "z80_execute.h"

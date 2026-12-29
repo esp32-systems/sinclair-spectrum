@@ -152,7 +152,6 @@ int TAPRead(uint8_t rows,int time);                                             
 void TAPWrite(bool level,int time);                                                 // MIC
 void TAPSave(void);                                                                 // What was recorded
 //      spectrum_keyboard.c
-void KEYInitialise(void);
 void KEYChanged(uint8_t usbCode,bool isDown);                                       // (From the keyboard's task)
 uint8_t KEYRead(uint8_t rows);                                                      // Port FE's low five bits. A row that is wanted is a 0
 void KEYUpdate(void);                                                               // Once a frame
