@@ -181,6 +181,27 @@ with tempfile.TemporaryDirectory() as card:
         Tap((SCROLL,F5,ESCAPE)[i % 3])
         if IsStopped(): wrong.append("run {0}".format(i));Tap(F5)
     Check("Quick taps of Scroll Lock stop it, and run it",not wrong,wrong)
+    def Watch(seconds):                                                             # Is it stopped ? Each time that it changes, in this long
+        end,now,states = time.time() + seconds,Count(),[]
+        while time.time() < end:
+            time.sleep(0.08)
+            before,now = now,Count()
+            if not states or states[-1] != (now == before): states.append(now == before)
+        return states
+    wrong = []
+    for name,seconds in ("30ms",0.03),("300ms",0.3),("3 seconds",3):
+        for stops in (True,False):                                                  # It stops when the key goes down, and runs when it comes up
+            link.Command("KEYS","0","{0:02X}".format(SCROLL))
+            if seconds < 1: time.sleep(seconds)
+            else:
+                time.sleep(0.05)
+                during = Watch(seconds)
+                if during != [ True ]: wrong.append((name,"held",stops,during))
+            link.Command("KEYS","0")
+            time.sleep(0.1)
+            after = Watch(5)
+            if after != [ stops ]: wrong.append((name,"let go",stops,after))
+    Check("Scroll Lock does one thing however long it is held, and nothing in the 5 seconds after",not wrong,wrong)
     Tap(M);Tap(SCROLL);time.sleep(0.05)
     link.Command("POKE","C000","F3" + "00" * 20);link.Command("SETREG","PC","C000")
     Tap(*[ F7 ] * 9);time.sleep(0.3)
