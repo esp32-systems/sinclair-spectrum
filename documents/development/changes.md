@@ -6,6 +6,8 @@ Nothing has been released yet.
 
 The first that works : the 16K, 48K, 128K, +2, +2A and +3, each with its own timing, with tapes, snapshots, disks, sound, joysticks, the mouse and the printer. The ROMs are built in.
 
+- **The picture is drawn in three buffers in turn** on the board, so a frame is never seen half drawn.
+- "Display", in the board's menu, makes it 50Hz or 60Hz. 60Hz is usual, and 50Hz has to be kept with RETURN within 15 seconds. (Both are from the C64's.)
 - With "Fast", tapes and disks don't wait. The ROM's own blocks go straight into the memory, and any other loader that counts, protected or not, has its waiting passed over, with the time it would have taken kept. "Real" is as it was.
 - After "Fast" has gone past part of a tape, interrupts come at the same place in the program as they do with "Real". Phantis was reset without this : its loader is spoilt by an interrupt at the wrong moment. (On a real Spectrum it depends on when PLAY is pressed.)
 - The last half wave of a tape now ends, and the level after silence is low. About 14 Speedlock tapes, and Dark Star, didn't load without this.

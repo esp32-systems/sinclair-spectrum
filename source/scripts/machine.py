@@ -51,9 +51,10 @@ def ScreenCommand(link,storage,words,args):
 def FramesCommand(link,storage,words,args):
     link.Command("FRAMES")
     time.sleep(float(words[0]) if words else 10)
-    longest,over,elsewhere,late,busy,again,dry = [ int(v) for v in link.Command("FRAMES").split() ]
+    longest,over,elsewhere,late,busy,again,dry,buffers,missed,drawing,spare,rows = [ int(v) for v in link.Command("FRAMES").split() ]
     print("The longest frame took core 0 {0}us, and {1} took longer than they should. {2}us was the longest spent on anything else".format(longest,over,elsewhere))
     print("{0} weren't drawn as it was late, and {1} as the last was still being drawn".format(late,busy))
+    print("{0} display buffer{1}. The longest to draw one was {2}us, and {3} were never shown".format(buffers,"" if buffers == 1 else "s",drawing,missed))
     print("The display showed one again {0} times. The sound ran out {1} times".format(again,dry))
 
 @Command("ports","print the model, the paging and ULA ports, the T-state in the frame, and the AY's registers")

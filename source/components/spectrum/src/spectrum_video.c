@@ -13,8 +13,9 @@
 //      4 T-states. Games change the colours between two lines, or in the middle of one. So before the Z80 writes to the picture, what
 //      the ULA has read by now is copied, and before the border changes, so is that. (It changes 8 pixels at a time.)
 //
-//      When the frame has ended the lines that are different from what is on the display go in a queue, that a task on core 1 draws. The
-//      PC does it at once. (The queue is from sam-coupe's sam_video.c.)
+//      When the frame has ended the lines that are different from the last one's go in a queue, for a task on core 1. The PC does it at
+//      once. (The queue is from sam-coupe's sam_video.c.) There are three frame buffers, so the task keeps the newest of each line, and
+//      which each buffer has. At the end of a frame it draws those that the buffer hasn't got, and has it shown.
 //
 //      The display has 352 of a line's pixels, 48 of them border on each side, and 240 lines, all three times the size.
 //
@@ -52,7 +53,7 @@ static bool isDrawn = false;                                                    
 static volatile bool redraw = true;                                                 // All of it
 static uint8_t (*dots)[VID_COLUMNS],(*attributes)[VID_COLUMNS];                     // What the ULA has read
 static uint8_t (*border)[VID_CELLS];                                                // and what the border was
-static ZXLINE *seen;                                                                // What is on the display
+static ZXLINE *seen;                                                                // What was last queued
 static int row = 0,column = 0,nextFetch = 0;                                        // Where the ULA is up to, and when it next reads
 static int borderRow = 0,borderColumn = 0;                                          // and the border
 static uint32_t flashes = 0;
@@ -141,13 +142,26 @@ static uint8_t (*KEEPINRAM(_Shapes)(int colours))[DOT * 4] {
     return kept[n].dots;
 }
 
-static void KEEPINRAM(_Do)(const ZXLINE *l) {
+static void KEEPINRAM(_Draw)(const ZXLINE *l) {
     uint8_t *buffer = DSPRowBuffer(),*to = buffer + LEFT;
     for (int x = 0;x < VID_CELLS;x++,to += DOT * 8) {
         uint8_t (*shapes)[DOT * 4] = _Shapes(l->colours[x]);
         memcpy(to,shapes[l->dots[x] >> 4],DOT * 4);memcpy(to + DOT * 4,shapes[l->dots[x] & 15],DOT * 4);
     }
     DSPRowOutput(buffer,LEFT,to - buffer - LEFT,l->line * SCALE,SCALE);
+}
+
+#define THE_END         (0xFF)                                                      // As a line : the frame has been queued
+
+static ZXLINE *newest;                                                              // Of each line,
+static uint32_t changes[VID_LINES];                                                 // how often it has changed,
+static uint32_t has[DSP_BUFFERS][VID_LINES];                                        // and what that was when it was drawn in each
+
+static void KEEPINRAM(_Do)(const ZXLINE *l) {
+    if (l->line != THE_END) { memcpy(&newest[l->line],l,sizeof(ZXLINE));changes[l->line]++;return; }
+    uint32_t *drawn = has[DSPStartFrame()];
+    for (int y = 0;y < VID_LINES;y++) if (drawn[y] != changes[y]) { _Draw(&newest[y]);drawn[y] = changes[y]; }
+    DSPShowFrame();
 }
 
 // *******************************************************************************************
@@ -205,7 +219,7 @@ static void KEEPINRAM(_SendJob)(const ZXLINE *l) {
     if (added - GET(taken) >= WAKE_AT) _Wake();
 }
 
-bool KEEPINRAM(VIDReady)(void) { return added - GET(taken) < MOST_LEFT; }
+bool KEEPINRAM(VIDReady)(void) { return added - GET(taken) < MOST_LEFT && !DSPIsWaiting(); }
 
 /**
  * @brief      Wait until everything queued is drawn, as the frame buffer is wanted.
@@ -234,9 +248,9 @@ static bool _QueueInitialise(void) {
 
 bool VIDInitialise(void) {
     dots = _Allocate(PICTURE_LINES * VID_COLUMNS);attributes = _Allocate(PICTURE_LINES * VID_COLUMNS);
-    border = _Allocate(VID_LINES * VID_CELLS);seen = _Allocate(VID_LINES * sizeof(ZXLINE));
+    border = _Allocate(VID_LINES * VID_CELLS);seen = _Allocate(VID_LINES * sizeof(ZXLINE));newest = _Allocate(VID_LINES * sizeof(ZXLINE));
     for (int i = 0;i < SHAPES;i++) kept[i].colours = -1;
-    return dots != NULL && attributes != NULL && border != NULL && seen != NULL && _QueueInitialise();
+    return dots != NULL && attributes != NULL && border != NULL && seen != NULL && newest != NULL && _QueueInitialise();
 }
 
 void VIDRedraw(void) { redraw = true; }
@@ -276,6 +290,9 @@ void KEEPINRAM(VIDEndFrame)(void) {
         memcpy(&seen[y],l,sizeof(ZXLINE));
         _SendJob(l);
     }
+    ZXLINE *end = _NextJob();
+    end->line = THE_END;
+    _SendJob(end);
     _Wake();
 }
 

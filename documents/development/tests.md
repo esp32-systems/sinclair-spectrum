@@ -13,7 +13,7 @@
 | `python3 source/tests/snapshot/snapshot.py` | Worked out | 18 snapshots, two of them in a `.zip`. 5 seconds |
 | `python3 source/tests/disk/disk.py [-real]` | The +3's ROM | FORMAT, SAVE, CAT, COPY, LOAD, both kinds of `.dsk`, starting from one, and the RAM modes. 5 seconds |
 | `python3 source/tests/games/games.py <list> <directory> <pictures>` | Looking at them | Your own games, many at once, with their pictures put on sheets. Its heading has the list's layout. 100 tapes take about 25 seconds |
-| `make -C source/tests/games`, then `build/play <file> <model> <picture>` | Looking at them | Gets into a game by itself : it tries every key from the same moment, and goes on from each new picture. It then shows what happens with nothing held, and with two different keys held. The keys can be given instead, for a game that it can't get into. Its heading has the rest. Up to 25 seconds a game |
+| `make -C source/tests/games`, then `build/play <file> <model> <picture>` | Looking at them | Gets into a game by itself : it tries every key from the same moment, and goes on from each new picture. It then shows what happens with nothing held, and with two different keys held. The keys can be given instead, for a game that it can't get into, or an Issue 2 chosen, with `PLAY_ISSUE2=1`. Its heading has the rest. Up to 25 seconds a game |
 
 `timing.py` and `screen.py` want MAME's ROMs in directories called `spectrum`, `spec128`, `specpls2` and `specpls3`, with its names. They are the ones in `roms`, but the +3's are joined in pairs.
 

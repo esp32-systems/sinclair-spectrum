@@ -114,7 +114,9 @@ void HIDGetMouseStatus(int32_t *x,int32_t *y,int32_t *buttons) { *buttons = 0; }
 int32_t HIDGetMouseWheel(void) { return 0; }
 bool HIDGetMouseMovement(int32_t *x,int32_t *y) { return false; }
 bool DSPGetSync(uint64_t *at,uint32_t *period) { return false; }
-void DSPNewFrame(void) { }
+int DSPStartFrame(void) { return 0; }
+void DSPShowFrame(void) { }
+bool DSPIsWaiting(void) { return false; }
 uint8_t *DSPRowBuffer(void) { return NULL; }
 void DSPRowOutput(uint8_t *row,int x,int width,int y,int rows) {}
 void DSPRowOutputSpans(uint8_t *row,const uint16_t *spans,int count,int y,int rows) {}
@@ -500,6 +502,7 @@ int main(int argc,char *argv[]) {
     int model = MODEL_48K,size = 0;
     for (int i = 0;i < ZX_MODELS;i++) if (strcmp(argv[2],MODOption(i)) == 0) model = i;
     VIDInitialise();AUDInitialise(48000);
+    if (getenv("PLAY_ISSUE2")) ZXSetIssue2(true);
     ZXSetModel(model);
     if (!ZXInitialise()) return 1;
     ZXSetFastLoad(true);

@@ -41,8 +41,9 @@
 //      JOYSTICK <bits>             1 up, 2 down, 4 left, 8 right, 16 fire
 //      SCREEN                      OK <text> : a line for each row, as well as it can be read
 //      PORTS                       OK <model> <FE> <7FFD> <1FFD> <locked> <T-states in the frame>, then the AY's 16 registers
-//      FRAMES                      OK <longest> <over> <elsewhere> <late> <not ready> <shown again> <sound ran out> : how frames have
-//                                  gone since the last one (ZXSTATISTICS). The display showed the one before again so often
+//      FRAMES [<buffers>]          OK <longest> <over> <elsewhere> <late> <not ready> <shown again> <sound ran out> <buffers> <never shown>
+//                                  <longest to draw> <least time to spare> <rows late> : how frames have gone since the last one
+//                                  (ZXSTATISTICS and DSPTIMING). The display has 3 buffers, or can be given 1
 //      DISK <drive> [<name>]       OK <name> : what is in a drive (0 or 1, or 2 for the tape), or put one in,
 //                                  or - for none
 //      PAUSE, RESUME               Stop and start the machine
@@ -379,12 +380,21 @@ static void _Screen(void) {
 
 static void _Frames(void) {
     ZXSTATISTICS *s = ZXGetStatistics();
+    DSPTIMING t;
+    uint32_t n;
+    if (argumentCount > 1) {
+        if (!_Number(1,&n) || (n != 1 && n != 3)) { _Error("buffers",0);return; }
+        VIDFlush();DSPSetBuffers(n);VIDRedraw();
+    }
+    DSPGetTiming(&t);
     _Reply("OK");
     _AddText(" %d",s->longest);_AddText(" %d",s->over);_AddText(" %d",s->elsewhere);_AddText(" %d",s->late);_AddText(" %d",s->notReady);
-    static int repeated = 0,ranOut = 0;
-    const int nowRepeated = DSPGetRepeated(),nowRanOut = AUDGetRanOut();
-    _AddText(" %d",nowRepeated - repeated);_AddText(" %d",nowRanOut - ranOut);
-    repeated = nowRepeated;ranOut = nowRanOut;
+    static int ranOut = 0;
+    const int nowRanOut = AUDGetRanOut();
+    _AddText(" %d",t.repeated);_AddText(" %d",nowRanOut - ranOut);
+    ranOut = nowRanOut;
+    _AddText(" %d",t.buffers);_AddText(" %d",t.missed);_AddText(" %d",t.longest);_AddText(" %d",(t.spare == DSP_NO_TIME) ? -1 : t.spare);
+    _AddText(" %d",t.lateLines);
     s->longest = s->over = s->elsewhere = s->late = s->notReady = 0;
 }
 

@@ -18,5 +18,11 @@ bool MENUpdate(void);                                                           
 const char *MENStereoName(int how);
 void SETLoad(void);                                                                 // Before the command line's options
 bool SETSave(void);
+void SETReadDisplay(void);                                                          // The board's display, 50Hz or 60Hz
+bool SETTryDisplay(void);                                                           // The other, from the next start
+bool SETIsTrying(void);                                                             // It is 50Hz, and nobody has said that they see it
+void SETKeepDisplay(void);
+int SETGetDisplay(void);
+void SETSetDisplay(int hertz);
 int SETGetVolume(void);
 void SETSetVolume(int percent);

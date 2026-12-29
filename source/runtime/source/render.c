@@ -20,8 +20,12 @@ static SDL_Surface *frameSurface = NULL;                                        
 void DSPSetRefresh(int hertz) { }                                                   // (The PC's own display is as it is.)
 int DSPGetRefresh(void) { return 60; }
 bool DSPGetSync(uint64_t *at,uint32_t *period) { return false; }
-void DSPNewFrame(void) { }
-int DSPGetRepeated(void) { return 0; }
+int DSPStartFrame(void) { return 0; }                                               // (There is only one here.)
+void DSPShowFrame(void) { }
+void DSPSetBuffers(int count) { }
+int DSPGetBuffers(void) { return 1; }
+bool DSPIsWaiting(void) { return false; }
+void DSPGetTiming(DSPTIMING *t) { memset(t,0,sizeof(DSPTIMING)); }
 
 void DSPInitialise(void) {
     if (frameBuffer != NULL) return;

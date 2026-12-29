@@ -147,6 +147,7 @@ static void _SaveSamples(void) {
 
 int MAINPROGRAM(void) {
     STGInitialise();
+    SETReadDisplay();                                                               // (It says what the display is.)
     DSPInitialise();
     HIDInitialise();
     SNDInitialise();

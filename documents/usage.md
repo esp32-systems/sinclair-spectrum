@@ -82,7 +82,8 @@ In +3 BASIC, `CAT`, `LOAD "name"`, `SAVE "name"`, `FORMAT "a:"` and `COPY` use t
 What you choose is kept in `spectrum.cfg`, which on the board is in `/sinclair-spectrum` on the SD card. The model changes at the next restart.
 
 - **Reset button** : the later models had one.
-- **48K's circuit board** : an issue 2's tape socket is heard a little differently, and a few early games look at it.
+- **48K's circuit board** : an issue 2's tape socket is heard a little differently, and a few early games look at it. If a game from 1983 or so takes no notice of its keys, try Issue 2 : Jaws Revenge needs it.
+- **Display** (the board) : 50Hz or 60Hz, for the monitor. RETURN twice restarts the board with the other. If it is 50Hz, press RETURN when you see it. If you don't, it goes back to 60Hz after 15 seconds.
 - **Z80** : "Turbo" gives the processor all the time there is. The picture stays as it was.
 - **AY's stereo** : a real one was mono. ABC and ACB are how it was usually changed.
 
