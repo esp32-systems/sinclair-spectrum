@@ -81,9 +81,12 @@ ZXSTATISTICS *KEEPINRAM(ZXGetStatistics)(void) { return &statistics; }
  */
 bool ZXUpdate(void) {
     static uint64_t lastDrawn = 0;
+    static uint64_t left = 0;                                                       // When this was last left
     if (paused && framesLeft == 0) return false;
     const uint64_t now = COMClockMicroseconds();
     const uint32_t frameTime = ZXFrameTime();
+    if (left != 0 && (int)(now - left) > statistics.elsewhere) statistics.elsewhere = now - left;
+    left = now;
     bool draw = true;
     const int speed = ZXIsFlatOut() ? 0 : wanted;
     static int was = 1;
@@ -96,8 +99,9 @@ bool ZXUpdate(void) {
         _KeepInStep(due,frameTime);
         draw = now - due < frameTime || now - lastDrawn >= LATE_US;
     }
+    if (!draw) statistics.late++;
     if (speed != 1) draw = now - lastDrawn >= SEEN_US;
-    if (!VIDReady()) draw = false;                                                  // The machine never waits for the picture.
+    if (draw && !VIDReady()) { draw = false;statistics.notReady++; }                // The machine never waits for the picture.
     if (drawNext || framesLeft == 1) { drawNext = false;draw = true; }                // (The last one of a "run" is what a picture shows.)
     #ifdef CPU_DEBUGGER
     static bool wasShowing = false;                                                 // Don't draw over its screen.
@@ -111,6 +115,9 @@ bool ZXUpdate(void) {
     statistics.frames++;
     const int taken = COMClockMicroseconds() - now;
     statistics.busy += taken;
+    if (taken > statistics.longest) statistics.longest = taken;
+    if (speed != 0 && taken > (int)frameTime / speed) statistics.over++;
+    left = now + taken;
     if (speed != 0) ZXAdjustTurbo(taken,(int)frameTime / speed * TURBO_PERCENT / 100);
     if (framesLeft != 0) framesLeft--;
     return true;

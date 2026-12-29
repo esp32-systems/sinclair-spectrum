@@ -41,6 +41,7 @@
 //      JOYSTICK <bits>             1 up, 2 down, 4 left, 8 right, 16 fire
 //      SCREEN                      OK <text> : a line for each row, as well as it can be read
 //      PORTS                       OK <model> <FE> <7FFD> <1FFD> <locked> <T-states in the frame>, then the AY's 16 registers
+//      FRAMES                      OK <longest> <over> <elsewhere> <late> <not ready> : how frames have gone since the last one (ZXSTATISTICS)
 //      DISK <drive> [<name>]       OK <name> : what is in a drive (0 or 1, or 2 for the tape), or put one in,
 //                                  or - for none
 //      PAUSE, RESUME               Stop and start the machine
@@ -375,6 +376,13 @@ static void _Screen(void) {
     for (int row = 0;row < VID_ROWS;row++) { VIDText(row,text);strcat(text,"\n");_AddHex((const uint8_t *)text,strlen(text)); }
 }
 
+static void _Frames(void) {
+    ZXSTATISTICS *s = ZXGetStatistics();
+    _Reply("OK");
+    _AddText(" %d",s->longest);_AddText(" %d",s->over);_AddText(" %d",s->elsewhere);_AddText(" %d",s->late);_AddText(" %d",s->notReady);
+    s->longest = s->over = s->elsewhere = s->late = s->notReady = 0;
+}
+
 static void _Ports(void) {
     _Reply("OK");
     _AddText(" %X",zx.model);_AddText(" %02X",zx.pFE);_AddText(" %02X",zx.p7FFD);_AddText(" %02X",zx.p1FFD);
@@ -539,6 +547,7 @@ static void _Execute(void) {
     else if (strcmp(word,"JOYSTICK") == 0) _Joystick();
     else if (strcmp(word,"SCREEN") == 0) _Screen();
     else if (strcmp(word,"PORTS") == 0) _Ports();
+    else if (strcmp(word,"FRAMES") == 0) _Frames();
     else if (strcmp(word,"REWIND") == 0) { TAPRewind();_Reply("OK"); }
     else if (strcmp(word,"START") == 0) _Start();
     else if (strcmp(word,"DISK") == 0) _Disk();

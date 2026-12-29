@@ -61,6 +61,8 @@ extern ZXSTATE zx;
 typedef struct {
     uint64_t busy;                                                                  // Microseconds
     uint32_t frames,drawn;
+    int longest,over,elsewhere;                                                     // The longest frame, how many took longer than they should, and the longest between looking for one
+    int late,notReady;                                                              // Frames not drawn as it was late, or as the last was still being drawn
     int outOfStep;                                                                  // With the display, microseconds. -1 : not kept
 } ZXSTATISTICS;
 

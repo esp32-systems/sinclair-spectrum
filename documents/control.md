@@ -49,6 +49,7 @@ Numbers are in hex (`$` or `0x` may go before them, `#` for decimal), but counts
 | `bench [seconds]` | run flat out for a time (default 10) : its speed |
 | `cores [seconds] [speed]` | what each core is doing (default : 10 seconds, real speed) |
 | `screen` | print what is on the screen, as text |
+| `frames [seconds]` | how long the longest frame took, and why any weren't drawn (default : 10 seconds) |
 | `ports` | print the model, the paging and ULA ports, the T-state in the frame, and the AY's registers |
 | `turbo [0 \| 1]` | the CPU faster than the real one |
 | `sound` | what was played in the last 10ms |
