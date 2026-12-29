@@ -19,6 +19,9 @@
 //      It writes four pictures side by side, all but the first of the same moment : before, nothing held, one held, the other held.
 //      With PLAY_MANY=4 it goes on until it has 4 that aren't alike, and the others are <pictures>_2.ppm and so on.
 //      PLAY_START has steps to take first, if it can't find the way in by itself : see _Begin().
+//      With PLAY_KEYS=o/p as well it doesn't look for itself : it takes the steps, holds just those two, and also writes <pictures>_film.ppm,
+//      which has the picture after each step. PLAY_HOLD is how many frames they are held for,
+//      and z+x, in place of a key, is the two by turns, for running and the like. =n\\n types that, for an adventure.
 //      Cells that differ from "nothing held" are marked on their left edge. Somebody has to look at them : a menu can look like play.
 //
 #define _GNU_SOURCE
@@ -189,6 +192,18 @@ static void _Save(const char *name,const uint8_t *a,const uint8_t *b,const uint8
     for (int y = 0;y < 192;y++) { _Draw(f,y,a,NULL);_Draw(f,y,b,NULL);_Draw(f,y,c,b);_Draw(f,y,d,b); }
     fclose(f);
 }
+static void _Film(const uint8_t *screens,int count,const char *name) {               // Six across, at half the size
+    FILE *f = fopen(name,"wb");
+    if (f == NULL) return;
+    const int rows = (count + 5) / 6;
+    fprintf(f,"P6\n%d %d\n255\n",6 * 256,rows * 200);
+    for (int y = 0;y < rows * 200;y++) for (int x = 0;x < 6;x++) {
+        const int n = y / 200 * 6 + x;
+        static const uint8_t grey[256 * 3] = { 90 };
+        if (n < count && y % 200 < 192) _Draw(f,y % 200,screens + n * SCREEN,NULL); else fwrite(grey,1,sizeof(grey),f);
+    }
+    fclose(f);
+}
 static void _Path(char *to,const NODE *n) {
     *to = '\0';
     for (int i = 0;i < n->depth;i++) {
@@ -332,7 +347,8 @@ static void _Expand(bool all) {
     int added = 0;
     for (int n = ACTIONS - 1;n >= 0;n--) {                                          // (NOTHING is first.)
         pids[n] = 0;
-        if (n < INPUTS && any > 0 && !answered[n]) continue;
+        const bool isUsual = from->depth < 2 && (n < 3 || (n >= 7 && n < 17) || inputs[n < INPUTS ? n : 0].usb == 0x16);
+        if (n < INPUTS && any > 0 && !answered[n] && !isUsual) continue;
         if (pipe(starts) != 0) return;
         const int pid = fork();
         if (pid == 0) {
@@ -340,12 +356,14 @@ static void _Expand(bool all) {
             for (int i = n + 1;i < ACTIONS;i++) if (pids[i] != 0) close(fds[i]);
             if (n < INPUTS) { _Hold(n,true);_Run(TAP);_Hold(n,false); }
             else if (n < WAITED) { KEYType(typed[n - INPUTS]);_Run(30); }
-            else if (n == WAITED) for (int i = 0;i < 15 && (i < 2 || memcmp(zx.screen,shared->after[NOTHING],SCREEN) == 0);i++) _Run(100);
+            else if (n == WAITED) for (int i = 0;i < 15 && (i < 2 || _CellsDiffer(zx.screen,shared->after[NOTHING],false) < ((i < 8) ? 100 : 1));i++) _Run(100);
             else if (n == NOTHING) _Run(TAP);
             else _Change();
             _Run(all ? SETTLE * 4 : SETTLE);
             shared->isLonger[n] = n < INPUTS && memcmp(zx.screen,shared->after[NOTHING],SCREEN) == 0;
             if (shared->isLonger[n]) { _Hold(n,true);_Run(LONGER);_Hold(n,false);_Run(SETTLE); }
+            if (n < INPUTS && isUsual && _CellsDiffer(zx.screen,shared->after[NOTHING],false) < 40) // It may finish what it is showing first (Road Runner)
+                for (int i = 0;i < 8 && !_IsLoading() && _CellsDiffer(zx.screen,shared->after[NOTHING],false) < 100;i++) _Run(100);
             if (_IsLoading()) _Load();
             memcpy(shared->after[n],zx.screen,SCREEN);
             for (int row = 0;row < VID_ROWS;row++) VIDText(row,shared->text[n][row]);
@@ -400,16 +418,73 @@ static void _Expand(bool all) {
 }
 
 /**
- * @brief      What a person found that it needs first, in PLAY_START : names of keys as above, w200 for so many frames, "tape" for the
- *             next side, and =text to type, with commas between them.
+ * @brief      What a person found that it needs first, in PLAY_START, with commas between : names of keys as above, with :30 after it to
+ *             hold it for 30 frames, w200 for so many frames, "load" to wait until it has loaded, "tape" for the next side, and =text to
+ *             type.
  */
-static void _Begin(char *steps) {
-    for (char *s = strtok(steps,",");s != NULL;s = strtok(NULL,",")) {
-        if (s[0] == 'w' && s[1] >= '0' && s[1] <= '9') { _Run(atoi(s + 1));continue; }
-        if (s[0] == '=') { KEYType(s + 1);_Run(100);_Load();continue; }
-        if (strcmp(s,"tape") == 0) { _Change();_Load();continue; }
-        for (int n = 0;n < INPUTS;n++) if (strcmp(s,inputs[n].name) == 0) { _Hold(n,true);_Run(TAP);_Hold(n,false);_Run(SETTLE);if (_IsLoading()) _Load(); }
+#define MOST_STEPS      (60)
+static void _Type(const char *text) {                                                // With \\n for ENTER
+    char typed[200];
+    int n = 0;
+    while (*text != '\0' && n < 199) if (text[0] == '\\' && text[1] == 'n') { typed[n++] = '\n';text += 2; } else typed[n++] = *text++;
+    typed[n] = '\0';
+    KEYType(typed);
+}
+static uint8_t film[MOST_STEPS][SCREEN];
+static int steps = 0;
+static void _Begin(char *from) {
+    memcpy(film[steps++],zx.screen,SCREEN);
+    for (char *s = strtok(from,",");s != NULL;s = strtok(NULL,",")) {
+        if (s[0] == 'w' && s[1] >= '0' && s[1] <= '9') _Run(atoi(s + 1));
+        else if (s[0] == '=') { _Type(s + 1);_Run(100);if (_IsLoading()) _Load(); }
+        else if (strcmp(s,"load") == 0) _Load();
+        else if (strcmp(s,"tape") == 0) { _Change();_Load(); }
+        else {
+            char *colon = strchr(s,':');
+            const int frames = (colon != NULL) ? atoi(colon + 1) : TAP;
+            if (colon != NULL) *colon = '\0';
+            int n = 0;
+            while (n < INPUTS && strcmp(s,inputs[n].name) != 0) n++;
+            if (n == INPUTS) { fprintf(stderr,"no key %s\n",s);continue; }
+            _Hold(n,true);_Run(frames);_Hold(n,false);_Run(SETTLE);if (_IsLoading()) _Load();
+        }
+        if (steps < MOST_STEPS) memcpy(film[steps++],zx.screen,SCREEN);
     }
+}
+
+/**
+ * @brief      Hold only these two, which are known to be the game's.
+ */
+static void _TheseKeys(char *keys) {
+    char name[300];
+    const int frames = getenv("PLAY_HOLD") ? atoi(getenv("PLAY_HOLD")) : TIMES * HOLD;
+    char *names[2] = { strtok(keys,"/"),strtok(NULL,"/") };
+    snprintf(name,sizeof(name),"%s_film.ppm",pictures);_Film(film[0],steps,name);
+    memcpy(now,zx.screen,SCREEN);
+    for (int k = 0;k < 3;k++) {
+        if (fork() == 0) {
+            int first = -1,second = -1;
+            char *plus = (k > 0 && names[k - 1] != NULL) ? strchr(names[k - 1],'+') : NULL;
+            if (plus != NULL) *plus++ = '\0';
+            for (int n = 0;n < INPUTS && k > 0 && names[k - 1] != NULL;n++) {
+                if (strcmp(names[k - 1],inputs[n].name) == 0) first = n;
+                if (plus != NULL && strcmp(plus,inputs[n].name) == 0) second = n;
+            }
+            if (k > 0 && names[k - 1] != NULL && names[k - 1][0] == '=') _Type(names[k - 1] + 1);
+            if (first >= 0) _Hold(first,true);
+            for (int i = 0;i < frames;i++) {
+                if (second >= 0 && i % 5 == 4) { const int up = (i / 5 & 1) ? second : first;_Hold(up,false);_Hold(first + second - up,true); }
+                _Run(1);
+            }
+            memcpy(shared->probes[k][0],zx.screen,SCREEN);
+            _exit(0);
+        }
+        while (wait(NULL) > 0) {}
+    }
+    snprintf(name,sizeof(name),"%s.ppm",pictures);
+    _Save(name,now,shared->probes[0][0],shared->probes[1][0],shared->probes[2][0]);
+    printf("300\t%s\t%s/%s\t%d/%d\t0\t0\n",getenv("PLAY_START"),names[0],names[1] ? names[1] : "-",
+        _CellsDiffer(shared->probes[1][0],shared->probes[0][0],true),_CellsDiffer(shared->probes[2][0],shared->probes[0][0],true));
 }
 
 int main(int argc,char *argv[]) {
@@ -434,7 +509,9 @@ int main(int argc,char *argv[]) {
     _Load();
     if (getenv("PLAY_LOG")) fprintf(stderr,"loaded at %u, tape %d%%, model %d\n",zx.frames,TAPPercent(),ZXGetModel());
     longest = LOADING;wanted = 50;
-    if (getenv("PLAY_START")) _Begin(getenv("PLAY_START"));
+    char start[1000] = "";
+    if (getenv("PLAY_START")) { snprintf(start,sizeof(start),"%s",getenv("PLAY_START"));_Begin(start); }
+    if (getenv("PLAY_KEYS")) { _TheseKeys(getenv("PLAY_KEYS"));return 0; }
     memcpy(now,zx.screen,SCREEN);memcpy(shared->nodes[0].screen,now,SCREEN);
     shared->count = 1;shared->nodes[0].state = 1;
     sem_init(&shared->nodes[0].go,1,0);
@@ -452,12 +529,12 @@ int main(int argc,char *argv[]) {
             if (me == i) { sem_post(finished);for (;;) pause(); }                   // (A new one comes back from _Expand() too, when its turn comes.)
         }
     }
-    struct timespec start,t;
-    clock_gettime(CLOCK_MONOTONIC,&start);
+    struct timespec began,t;
+    clock_gettime(CLOCK_MONOTONIC,&began);
     int looked = 0;
     for (;;) {
         clock_gettime(CLOCK_MONOTONIC,&t);
-        const double taken = t.tv_sec - start.tv_sec + (t.tv_nsec - start.tv_nsec) / 1e9;
+        const double taken = t.tv_sec - began.tv_sec + (t.tv_nsec - began.tv_nsec) / 1e9;
         int best = -1;
         for (int i = 0;i < shared->count;i++) if (shared->nodes[i].state == 1 && (best < 0 || shared->nodes[i].worth > shared->nodes[best].worth)) best = i;
         if (best < 0 || taken > most || ((many > 1) ? shared->found == many : shared->best >= PLAYS)) break;                      // (Two that begin small, and a pair that would go together.)
@@ -476,7 +553,7 @@ int main(int argc,char *argv[]) {
         snprintf(shared->what,sizeof(shared->what),"0\t-\t-\t0");
     }
     clock_gettime(CLOCK_MONOTONIC,&t);
-    printf("%s\t%d\t%.1f\n",shared->what,looked,t.tv_sec - start.tv_sec + (t.tv_nsec - start.tv_nsec) / 1e9);
+    printf("%s\t%d\t%.1f\n",shared->what,looked,t.tv_sec - began.tv_sec + (t.tv_nsec - began.tv_nsec) / 1e9);
     fflush(stdout);
     signal(SIGTERM,SIG_IGN);kill(0,SIGTERM);                                        // The rest, which are waiting
     return 0;

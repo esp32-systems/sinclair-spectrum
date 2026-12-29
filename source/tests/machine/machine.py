@@ -57,6 +57,14 @@ for model in ("16k","48k","128k","plus2","plus2a","plus3"):
     text = Run("-model",model,"-type","p6*7\\n" if model in OLD else "\\d\\nPRINT 6*7\\n","-frames","700")[0]
     Check("PRINT 6*7 on a " + model,"42" in text,text)
 
+for model in ("128k","plus2","plus2a","plus3"):
+    text = Run("-model",model,"-type","\\d\\d\\n6*7\\n+8\\n","-frames","900")[0]
+    Check("The menu's Calculator on a " + model,"42+8" in text and "\n50 " in text,text)
+for model in ("128k","plus2"):                                                      # (The +3's is tried by disk.py.)
+    text = Run("-model",model,"-frames","2500","-type",
+               '\\d\\n10 PRINT "RAM DISK"\\nSAVE !"one"\\nNEW\\n\\p\\p\\d\\n\\p\\pLOAD !"one"\\nRUN\\n')[0]
+    Check("The RAM disk on a " + model,text.startswith("RAM DISK") and "0 OK, 10:1" in text,text)
+
 for model,typed,wanted in (("128k","\\d\\nBEEP 2,9\\n",446),("plus3","\\d\\nBEEP 2,9\\n",446)): # (Their clock is 1.3% faster, but the ROM is the same.)
     text,left,right,printed = Run("-model",model,"-type",typed,"-frames","900")
     Check("BEEP 2,9 is {0}Hz on a {1}".format(wanted,model),abs(Frequency(left) - wanted) < 3,"{0:.1f} {1}".format(Frequency(left),text.strip()))
