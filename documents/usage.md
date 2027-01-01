@@ -58,7 +58,7 @@ On a 16K or 48K a key is a whole word at the start of a line : `-type 'p6*7\n'` 
 | Caps Lock, Tab, `` ` `` | CAPS LOCK, EXTEND, EDIT |
 | `, . ; ' / - =` | Those signs, and the ones above them with Shift |
 | The numeric pad | A joystick : 8 4 6 2, and 0 or `.` to fire |
-| Print Screen | The menu |
+| Ctrl-F11 | The menu |
 | Scroll Lock | The debugger |
 | Ctrl-F12 | Turbo |
 | Ctrl-Escape | Restart, as if it was turned off and on |
@@ -112,7 +112,7 @@ T is the T-state in the frame, LN the line, 7FF and 1FF what was last written to
 
 ## Controlling it from the PC
 
-`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. `control.md` has it all.
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. In the Windows and Linux downloads it is beside the emulator, as `control.py`, and needs Python 3. `control.md` has it all.
 
 ```
 control.py try game.tap       send it, and start it

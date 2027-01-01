@@ -64,8 +64,10 @@ jobs:
         run: |
           mkdir -p out && cp build/spectrum LICENSE NOTICE documents/*.md out/
           cp -L ~/sdl/lib/libSDL3.so.0 out/
+          cp source/shared/scripts/control.py source/scripts/machine.py out/
           patchelf --set-rpath '$ORIGIN' out/spectrum
           out/spectrum --help
+          python3 -B out/control.py -h >/dev/null
           tar czf spectrum-linux.tar.gz --transform 's,^out,spectrum,' out
       - uses: actions/upload-artifact@v7
         with: { name: spectrum-linux, path: spectrum-linux.tar.gz, if-no-files-found: error }
@@ -82,6 +84,7 @@ jobs:
         run: |
           make -C source/spectrum windows
           cp LICENSE NOTICE documents/*.md build/windows/
+          cp source/shared/scripts/control.py source/scripts/machine.py build/windows/
       - uses: actions/upload-artifact@v7
         with: { name: spectrum-windows, path: build/windows, if-no-files-found: error }
 
@@ -95,7 +98,7 @@ jobs:
       - name: It runs, and starts BASIC
         shell: bash
         run: |
-          cd spectrum && ./spectrum.exe --help
+          cd spectrum && ./spectrum.exe --help && python -X utf8 -B control.py -h >/dev/null
           mkdir card && ./spectrum.exe -storage card -headless -speed 0 -model 48k -type 'p6*7\n' -frames 300 -text text.txt
           cat text.txt && grep "^42" text.txt
 
