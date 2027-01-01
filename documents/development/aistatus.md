@@ -13,7 +13,7 @@ For whoever picks this up. Read it first, then `plans.md`, and `../todo.md` for 
 - **Time.** `at` is the T-state in the frame at which the Z80's present run began, and `z80.elapsed` how far into it this port or write is. `ZXTime()` is the two together. Everything that the ULA does is worked out from that.
 - **There are two Z80s, made from one header.** `spectrum_machine.c` has the one with contention, in internal RAM. `spectrum_turbo.c` has the one without, in flash. The board has not enough internal RAM for both, and only just enough for the first : in it, each kind of memory access is a function, not inline. If the board's build stops with "discards section .iram1", something has grown.
 - `z80_execute.h` can only be included once in a file.
-- `z80_main.h` and its fellows are made by `source/scripts/z80gen.py`. Change that, not them.
+- `z80_main.h` and its fellows were first made by a script, and are in `source/shared/parts/z80-spectrum`.
 - **Reading a port like `7FFD` on a 128K writes to it.** A test that reads one by accident locks the paging.
 - **The 128K's editor loses keys** after ENTER, and after the first key when a message is showing, as it draws the screen again. Typing by itself waits for that.
 - A tape moves only while something listens. `_Listen()` and `TAPFrame()` in `spectrum_tape.c` decide that.

@@ -65,8 +65,8 @@ if (NOT EXISTS ${SHARED_DIR}/common)
 endif()
 
 include_directories(${LIBDIR}/include)
-foreach(part common display usb keyboard hid sound storage roms network z80 upd765 archive spectrum control)
-    if (EXISTS ${LIBDIR}/${part})
+foreach(part common display usb keyboard hid sound storage roms network z80-spectrum upd765 archive spectrum control)
+    if (EXISTS ${LIBDIR}/${part}/src)
         include_directories(${LIBDIR}/${part}/include)
     elseif (EXISTS ${SHARED_DIR}/${part})
         include_directories(${SHARED_DIR}/${part}/include)
@@ -122,11 +122,11 @@ file(GLOB_RECURSE SHARED_LIB
     "${SHARED_DIR}/keyboard/src/*.c"
     "${SHARED_DIR}/hid/src/*.c"
     "${SHARED_DIR}/roms/src/*.c"
-    "${LIBDIR}/upd765/src/*.c"
-    "${LIBDIR}/archive/src/*.c"
+    "${PARTS_DIR}/upd765/src/*.c"
+    "${SHARED_DIR}/archive/src/*.c"
     "${LIBDIR}/spectrum/src/*.c"
     "${LIBDIR}/control/src/*.c"
-    "${LIBDIR}/z80/src/*.c"
+    "${PARTS_DIR}/z80-spectrum/src/*.c"
     "${SHARED_DIR}/network/src/network.c")
 if (CPU_DEBUGGER)
     file(GLOB debugger_sources "${LIBDIR}/z80/debugger/*.c")

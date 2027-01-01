@@ -2,10 +2,10 @@
 
 | | Against | |
 | --- | --- | --- |
-| `make -C source/components/z80/test test` | Itself | 35840 instructions, by both of the Z80s : the same time, registers, memory and ports. 1 second |
-| `make -C source/components/z80/test zex ZEX=<file> JOBS=4` | ZEXDOC or ZEXALL, which you need | 67 tests. 10 seconds |
-| `make -C source/components/z80/test events FUSE=<directory>` | Fuse's `tests.in`, which you need | When each access is. The differences are explained in `../components/z80.md` |
-| `make -C source/components/upd765/test test` | Worked out | The disk controller |
+| `make -C source/shared/parts/z80-spectrum/test test` | Itself | 35840 instructions, by both of the Z80s : the same time, registers, memory and ports. 1 second |
+| `make -C source/shared/parts/z80-spectrum/test zex ZEX=<file> JOBS=4` | ZEXDOC or ZEXALL, which you need | 67 tests. 10 seconds |
+| `make -C source/shared/parts/z80-spectrum/test events FUSE=<directory>` | Fuse's `tests.in`, which you need | When each access is. The differences are explained in `../components/z80.md` |
+| `make -C source/shared/parts/upd765/test test` | Worked out | The disk controller |
 | `python3 source/tests/machine/machine.py` | Worked out | BASIC on each, every key, the joystick, pitches, stereo, the printer, the menu's Calculator, RAM disks on the 128K and +2, and that a tap of the debugger's or the menu's keys that is shorter than a frame works, and one held for 3 seconds does one thing. 60 seconds |
 | `python3 source/tests/timing/timing.py [-mame <ROMs>] [model]` | `expected.txt`, or MAME | How long 33 things take at each of 24 T-states, and the floating bus. 5 seconds, or 40 with MAME |
 | `python3 source/tests/screen/screen.py -mame <ROMs>` | MAME | The picture, with the border and attributes changed as they are drawn. 10 seconds |
