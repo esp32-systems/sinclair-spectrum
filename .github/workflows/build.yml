@@ -59,7 +59,7 @@ jobs:
       - name: Build
         run: CMAKE_PREFIX_PATH="$HOME/sdl" make -C source/spectrum emulator
       - name: Test the Z80 and the disk controller
-        run: for t in z80 upd765; do make -C source/components/$t/test test || exit 1; done
+        run: make -C source/shared/parts/z80-spectrum/test test && make -C source/shared/parts/upd765/test test
       - name: Put it together
         run: |
           mkdir -p out && cp build/spectrum LICENSE NOTICE documents/*.md out/
