@@ -79,7 +79,7 @@ In +3 BASIC, `CAT`, `LOAD "name"`, `SAVE "name"`, `FORMAT "a:"` and `COPY` use t
 
 ## The menu
 
-What you choose is kept in `spectrum.cfg`, which on the board is in `/sinclair-spectrum` on the SD card. The model changes at the next restart.
+What you choose is kept in `spectrum.cfg`, which on the board is in `/software/sinclair-spectrum` on the SD card. The model changes at the next restart.
 
 - **Reset button** : the later models had one.
 - **48K's circuit board** : an issue 2's tape socket is heard a little differently, and a few early games look at it. If a game from 1983 or so takes no notice of its keys, try Issue 2 : Jaws Revenge needs it.
@@ -89,7 +89,7 @@ What you choose is kept in `spectrum.cfg`, which on the board is in `/sinclair-s
 
 ## The printer
 
-On a +2A or +3, what `LPRINT` and `LLIST` print is added to `printer.txt` on the storage (on the board, in `/sinclair-spectrum`).
+On a +2A or +3, what `LPRINT` and `LLIST` print is added to `printer.txt` on the storage (on the board, in `/software/sinclair-spectrum`).
 
 ## The debugger
 

@@ -42,7 +42,7 @@
 #ifdef RUNTIME
 #define SAVED           "/saved.tap"
 #else
-#define SAVED           "/sinclair-spectrum/saved.tap"
+#define SAVED           "/software/sinclair-spectrum/saved.tap"
 #endif
 #define HEADER          (10)                                                        // A .tzx's
 #define MILLISECOND     (3500)                                                      // T-states, whatever the model's clock is
