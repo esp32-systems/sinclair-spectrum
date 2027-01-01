@@ -15,4 +15,4 @@ PARTS = $(wildcard $(C)/spectrum/src/*.c) $(C)/../shared/parts/z80-spectrum/src/
 
 $(ROOT)/build/play: play.c $(PARTS) $(wildcard $(C)/*/include/*.h) $(wildcard $(C)/spectrum/src/*.h)
 	mkdir -p $(ROOT)/build
-	$(CC) -O2 -Wall -Werror -DRUNTIME -DROM_DIRECTORY='"$(ROOT)/roms"' $(addprefix -I,$(wildcard $(C)/*/include)) $(addprefix -I,$(wildcard $(C)/../shared/systems/*/include)) -I$(C)/../shared/parts/z80-spectrum/include -I$(C)/../shared/parts/upd765/include -I$(C)/include -I$(C)/spectrum/src -I$(ROOT)/source/spectrum -I$(ROOT)/source/runtime/include -o $@ play.c $(PARTS) -lpthread -lm
+	$(CC) -O2 -Wall -Werror -DRUNTIME -DROM_DIRECTORY='"$(ROOT)/roms"' $(addprefix -I,$(wildcard $(C)/*/include)) $(addprefix -I,$(wildcard $(C)/../shared/systems/*/include)) -I$(C)/../shared/parts/z80-spectrum/include -I$(C)/../shared/parts/upd765/include -I$(C)/include -I$(C)/spectrum/src -I$(ROOT)/source/spectrum -I$(ROOT)/source/shared/runtime/include -o $@ play.c $(PARTS) -lpthread -lm
